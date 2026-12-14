@@ -4,7 +4,6 @@ import App from './App.js';
 import { evaluateNodeVersion, MINIMUM_NODE_MAJOR } from './runtime/nodeVersion.js';
 import { parseCliArgs, USAGE } from './cli/args.js';
 import { createHeadlessStdin } from './cli/headless.js';
-import packageJson from '../package.json' with { type: 'json' };
 
 const HEADLESS_SETTLE_MS = 200;
 
@@ -24,7 +23,7 @@ if (cli.mode === 'help') {
 }
 
 if (cli.mode === 'version') {
-  process.stdout.write(`${packageJson.version}\n`);
+  process.stdout.write(`${process.env.TVDEV_VERSION ?? 'development'}\n`);
   process.exit(0);
 }
 
