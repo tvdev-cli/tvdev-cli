@@ -93,7 +93,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Use an npm CLI that supports trusted publishing
         run: |
-          npm install -g npm@^11.5.1
+          npm install -g npm@11.21.3
           npm --version
       - run: npm ci
       - run: npm run build
