@@ -20,6 +20,7 @@ describe('parseNodeMajor', () => {
 describe('evaluateNodeVersion', () => {
   it('rejects versions below the minimum', () => {
     expect(evaluateNodeVersion('16.20.2')).toEqual({ major: 16, supported: false, isLts: true });
+    expect(evaluateNodeVersion('18.20.4')).toEqual({ major: 18, supported: false, isLts: true });
   });
 
   it('accepts the minimum and flags odd releases as non-LTS', () => {
@@ -41,6 +42,6 @@ describe('.nvmrc', () => {
     const pinned = evaluateNodeVersion(readFileSync('.nvmrc', 'utf8'));
     expect(pinned.supported).toBe(true);
     expect(pinned.isLts).toBe(true);
-    expect([20, 22]).toContain(pinned.major);
+    expect([20, 22, 24]).toContain(pinned.major);
   });
 });

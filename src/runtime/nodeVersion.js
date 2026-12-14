@@ -1,4 +1,4 @@
-export const MINIMUM_NODE_MAJOR = 18;
+export const MINIMUM_NODE_MAJOR = 20;
 
 export function parseNodeMajor(version) {
   const major = Number.parseInt(

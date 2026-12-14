@@ -10,7 +10,7 @@ A single terminal interface to manage devices, build, package, deploy, inspect l
 
 ## Requirements
 
-- **Node.js** ≥ 18
+- **Node.js** ≥ 20 (20, 22 or 24 LTS)
 - Platform CLI tools installed and on `PATH`:
 
 | Platform | Required Tools |

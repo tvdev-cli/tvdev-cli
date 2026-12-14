@@ -8,9 +8,9 @@ set -euo pipefail
 
 REPO="tvdev-cli/tvdev-cli"
 BIN="tvdev"
-REQUIRED_NODE=18
+REQUIRED_NODE=20
 NVM_VERSION="v0.39.7"
-INSTALL_NODE_VERSION="20"
+INSTALL_NODE_VERSION="22"
 INSTALL_DIR="${HOME}/.local/bin"
 VERSION_FILE="${INSTALL_DIR}/.tvdev-version"
 CHANNEL="stable"
@@ -156,7 +156,7 @@ ok "Node.js $(node --version)"
 # Warn on odd (non-LTS) Node versions — some platform tools are unstable on them
 if [ $((NODE_MAJOR % 2)) -ne 0 ]; then
   warn "Node.js $(node --version) is an odd/non-LTS release. Platform tools (ares-cli, sdb) may be unstable."
-  warn "Recommended: Node 18, 20, or 22 LTS — switch with: nvm use --lts"
+  warn "Recommended: Node 20, 22 or 24 LTS — switch with: nvm use --lts"
 fi
 
 # ── Download binary from GitHub release ───────────────────────────────────────

@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 $Repo             = "tvdev-cli/tvdev-cli"
 $Bin              = "tvdev"
 $Channel          = if ($Beta) { "beta" } else { "stable" }
-$RequiredNodeMajor = 18
+$RequiredNodeMajor = 20
 $InstallDir       = Join-Path $env:LOCALAPPDATA "tvdev\bin"
 $BinPath          = Join-Path $InstallDir "$Bin"
 $VersionFile      = Join-Path $InstallDir ".tvdev-version"
@@ -147,7 +147,7 @@ Write-Ok "Node.js v$nodeVer"
 # Warn on odd (non-LTS) Node versions
 if ($nodeMajor % 2 -ne 0) {
   Write-Warn "Node.js v$nodeVer is an odd/non-LTS release. Platform tools (ares-cli, sdb) may be unstable."
-  Write-Warn "Recommended: Node 18, 20, or 22 LTS — download from https://nodejs.org"
+  Write-Warn "Recommended: Node 20, 22 or 24 LTS — download from https://nodejs.org"
 }
 
 # ── Download binary from GitHub release ───────────────────────────────────────
