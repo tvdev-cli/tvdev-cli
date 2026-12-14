@@ -3,28 +3,28 @@ import { Box, Text, useInput } from 'ink';
 import TextInput from 'ink-text-input';
 import Loader from '../components/Loader.js';
 import { ICONS, PLATFORM_META } from '../theme.js';
-import * as webos from '../utils/webos.js';
-import * as tizen from '../utils/tizen.js';
-
-const UTILS = { webos, tizen };
+import ErrorBox from '../components/ErrorBox.js';
+import { PLATFORM_UTILS } from '../platforms/index.js';
+import { describeCommandError } from '../platforms/errors.js';
+import { DEFAULT_TIZEN_PROFILE } from '../backend/commands/tizen.js';
 
 const WEBOS_FALLBACK = [
-  { name: 'webapp',        description: 'Basic web application' },
+  { name: 'basic',         description: 'Basic web app for webOS TV' },
   { name: 'hosted_webapp', description: 'Hosted web application' },
   { name: 'js_service',    description: 'JavaScript service' },
   { name: 'qmlapp',        description: 'QML application' },
 ];
 
 const TIZEN_FALLBACK = [
+  { name: 'BasicEmptyProject', description: 'Minimal web project' },
   { name: 'WebBasicapp',    description: 'Basic Tizen web app' },
   { name: 'WebUIApplication', description: 'Tizen UI framework app' },
-  { name: 'BasicProject',  description: 'Minimal project' },
 ];
 
 const STEPS = { SELECT_TPL: 0, FILL_FORM: 1, DONE: 2 };
 
 const WEBOS_FIELDS  = ['appId', 'title', 'version', 'outDir'];
-const TIZEN_FIELDS  = ['name', 'outDir'];
+const TIZEN_FIELDS  = ['name', 'profile', 'outDir'];
 
 const FIELD_LABELS = {
   appId:  'App ID',
@@ -32,11 +32,12 @@ const FIELD_LABELS = {
   version: 'Version',
   outDir: 'Output Dir',
   name:   'Project Name',
+  profile: 'Profile',
 };
 
 const FIELD_DEFAULTS = {
   webos:  { appId: 'com.example.app', title: 'My App', version: '1.0.0', outDir: './myapp' },
-  tizen:  { name: 'MyTizenApp', outDir: '.' },
+  tizen:  { name: 'MyTizenApp', profile: DEFAULT_TIZEN_PROFILE, outDir: '.' },
 };
 
 export default function Generate({ focused, platform }) {
@@ -51,14 +52,17 @@ export default function Generate({ focused, platform }) {
   const [error,     setError]     = useState(null);
 
   const meta   = PLATFORM_META[platform];
-  const utils  = UTILS[platform];
+  const utils  = PLATFORM_UTILS[platform];
   const fields = platform === 'tizen' ? TIZEN_FIELDS : WEBOS_FIELDS;
   const fallback = platform === 'tizen' ? TIZEN_FALLBACK : WEBOS_FALLBACK;
 
   useEffect(() => {
-    utils.listTemplates()
+    utils.listTemplates(platform === 'tizen' ? { profile: form.profile } : undefined)
       .then(t => setTemplates(t.length ? t : fallback))
-      .catch(() => setTemplates(fallback))
+      .catch((e) => {
+        setTemplates(fallback);
+        setError(`${describeCommandError(e, platform)} Showing the built-in template list.`);
+      })
       .finally(() => setLoading(false));
   }, [platform]);
 
@@ -85,6 +89,7 @@ export default function Generate({ focused, platform }) {
               out = await utils.generateApp({
                 template: templates[tplIdx].name,
                 name:     form.name,
+                profile:  form.profile,
                 outDir:   form.outDir,
               });
             } else {
@@ -99,7 +104,7 @@ export default function Generate({ focused, platform }) {
             setResult(out || `App created at ${form.outDir ?? form.name}`);
             setStep(STEPS.DONE);
           } catch (e) {
-            setError(e.message);
+            setError(describeCommandError(e, platform));
           }
           setWorking(false);
         }
@@ -122,11 +127,7 @@ export default function Generate({ focused, platform }) {
     <Box flexDirection="column" padding={1} gap={1}>
       <Text bold color={meta.color}>{ICONS.generate}  Generate App  <Text color="gray">[{meta.label}]</Text></Text>
 
-      {error && (
-        <Box borderStyle="round" borderColor="red" paddingX={1}>
-          <Text color="red">{ICONS.cross}  {error}</Text>
-        </Box>
-      )}
+      <ErrorBox message={error} />
 
       {working && <Loader label="Generating app..." color={meta.color} />}
 

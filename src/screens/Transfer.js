@@ -3,12 +3,10 @@ import { Box, Text, useInput } from 'ink';
 import TextInput from 'ink-text-input';
 import Loader from '../components/Loader.js';
 import { ICONS, PLATFORM_META } from '../theme.js';
-import * as webos   from '../utils/webos.js';
-import * as tizen   from '../utils/tizen.js';
-import * as amazon  from '../utils/amazon.js';
-import * as android from '../utils/android.js';
-
-const UTILS = { webos, tizen, amazon, android };
+import ErrorBox from '../components/ErrorBox.js';
+import { PLATFORM_UTILS } from '../platforms/index.js';
+import { deviceIdOf, deviceLabelOf } from '../platforms/device.js';
+import { describeCommandError } from '../platforms/errors.js';
 const DIR  = { PUSH: 'push', PULL: 'pull' };
 const STEP = { SELECT_DIR: 0, SRC: 1, DEST: 2, DONE: 3 };
 
@@ -22,8 +20,8 @@ export default function Transfer({ focused, currentDevice, platform }) {
   const [error,     setError]     = useState(null);
 
   const meta   = PLATFORM_META[platform];
-  const utils  = UTILS[platform];
-  const device = currentDevice?.name ?? currentDevice?.serial;
+  const utils  = PLATFORM_UTILS[platform];
+  const device = deviceIdOf(currentDevice);
 
   async function runTransfer() {
     setWorking(true);
@@ -45,7 +43,7 @@ export default function Transfer({ focused, currentDevice, platform }) {
       setResult(out || 'Transfer complete');
       setStep(STEP.DONE);
     } catch (e) {
-      setError(e.message);
+      setError(describeCommandError(e, platform));
     }
     setWorking(false);
   }
@@ -64,8 +62,8 @@ export default function Transfer({ focused, currentDevice, platform }) {
       if (input === 'p') { setDirection(DIR.PUSH); setStep(STEP.SRC); }
       if (input === 'l') { setDirection(DIR.PULL); setStep(STEP.SRC); }
     }
-    if (step === STEP.SRC  && key.return) setStep(STEP.DEST);
-    if (step === STEP.DEST && key.return) runTransfer();
+    if (step === STEP.SRC  && key.return && src.trim()) setStep(STEP.DEST);
+    if (step === STEP.DEST && key.return && dest.trim() && !working) runTransfer();
     if (step === STEP.DONE && (key.return || input === 'r')) reset();
     if (key.escape && step !== STEP.SELECT_DIR) setStep(s => Math.max(0, s - 1));
   }, { isActive: focused });
@@ -84,13 +82,9 @@ export default function Transfer({ focused, currentDevice, platform }) {
 
   return (
     <Box flexDirection="column" padding={1} gap={1}>
-      <Text bold color={meta.color}>{ICONS.transfer}  File Transfer  <Text color="gray">[{device}]</Text></Text>
+      <Text bold color={meta.color}>{ICONS.transfer}  File Transfer  <Text color="gray">[{deviceLabelOf(currentDevice)}]</Text></Text>
 
-      {error && (
-        <Box borderStyle="round" borderColor="red" paddingX={1}>
-          <Text color="red">{ICONS.cross}  {error}</Text>
-        </Box>
-      )}
+      <ErrorBox message={error} />
       {working && <Loader label={`${isPush ? 'Pushing' : 'Pulling'} files...`} color={meta.color} />}
 
       {step === STEP.SELECT_DIR && (

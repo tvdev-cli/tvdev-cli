@@ -3,13 +3,16 @@ import { Box, Text, useInput } from 'ink';
 import TextInput from 'ink-text-input';
 import Loader from '../components/Loader.js';
 import { ICONS, PLATFORM_META } from '../theme.js';
-import * as webos   from '../utils/webos.js';
-import * as tizen   from '../utils/tizen.js';
-import * as amazon  from '../utils/amazon.js';
-import * as android from '../utils/android.js';
-
-const UTILS = { webos, tizen, amazon, android };
+import { PLATFORM_UTILS } from '../platforms/index.js';
+import { deviceIdOf, deviceLabelOf } from '../platforms/device.js';
+import { describeCommandError } from '../platforms/errors.js';
 const MAX_HISTORY = 100;
+const RESERVED_ROWS = 12;
+const MIN_VISIBLE_ENTRIES = 8;
+
+export function visibleEntryCount(rows) {
+  return Math.max(MIN_VISIBLE_ENTRIES, (Number(rows) || 0) - RESERVED_ROWS);
+}
 
 export default function Shell({ focused, currentDevice, platform }) {
   const [input,   setInput]   = useState('');
@@ -19,8 +22,8 @@ export default function Shell({ focused, currentDevice, platform }) {
   const [working, setWorking] = useState(false);
 
   const meta   = PLATFORM_META[platform];
-  const utils  = UTILS[platform];
-  const device = currentDevice?.name ?? currentDevice?.serial;
+  const utils  = PLATFORM_UTILS[platform];
+  const device = deviceIdOf(currentDevice);
 
   async function execute(cmd) {
     if (!cmd.trim()) return;
@@ -44,7 +47,7 @@ export default function Shell({ focused, currentDevice, platform }) {
     } catch (e) {
       setHistory(h => {
         const copy = [...h];
-        copy[copy.length - 1] = { ...copy[copy.length - 1], error: e.message };
+        copy[copy.length - 1] = { ...copy[copy.length - 1], error: describeCommandError(e, platform) };
         return copy;
       });
     }
@@ -63,7 +66,7 @@ export default function Shell({ focused, currentDevice, platform }) {
       if (next < 0) { setHistIdx(-1); setInput(''); }
       else          { setHistIdx(next); setInput(cmdHist[next]); }
     }
-    if (inp === 'c' && key.ctrl) setHistory([]);
+    if (inp === 'l' && key.ctrl) setHistory([]);
   }, { isActive: focused });
 
   if (!device) {
@@ -74,18 +77,18 @@ export default function Shell({ focused, currentDevice, platform }) {
     );
   }
 
-  const visible = history.slice(-(process.stdout.rows - 12 || 10));
+  const visible = history.slice(-visibleEntryCount(process.stdout.rows));
 
   return (
     <Box flexDirection="column" padding={1} gap={1}>
-      <Text bold color={meta.color}>{ICONS.shell}  Shell  <Text color="gray">[{device}]</Text></Text>
+      <Text bold color={meta.color}>{ICONS.shell}  Shell  <Text color="gray">[{deviceLabelOf(currentDevice)}]</Text></Text>
 
       <Box
         flexDirection="column"
         borderStyle="round"
         borderColor="gray"
         paddingX={1}
-        height={Math.max(8, (process.stdout.rows || 30) - 12)}
+        height={visibleEntryCount(process.stdout.rows)}
       >
         {history.length === 0 && (
           <Text color="gray">  Type a command below and press Enter to run it on the device.</Text>
@@ -108,12 +111,12 @@ export default function Shell({ focused, currentDevice, platform }) {
           value={input}
           onChange={setInput}
           onSubmit={execute}
-          placeholder="Enter command... (↑↓ history, Ctrl+C clear)"
+          placeholder="Enter command... (↑↓ history, Ctrl+L clear)"
           focus={focused && !working}
         />
       </Box>
 
-      <Text dimColor>↑↓ command history  Ctrl+C clear output</Text>
+      <Text dimColor>↑↓ command history  Ctrl+L clear output  Esc back</Text>
     </Box>
   );
 }

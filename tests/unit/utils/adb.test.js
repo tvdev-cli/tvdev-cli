@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { execaMock, resolveExeca, rejectExeca, lastExecaCall } from './execaMock.js';
+import { execaMock, resolveExeca, rejectExeca, lastExecaCall, fakeDetachedProcess } from './execaMock.js';
 import * as amazon from '../../../src/utils/amazon.js';
 import * as android from '../../../src/utils/android.js';
 
@@ -83,6 +83,43 @@ for (const [platform, utils] of Object.entries(ADB_PLATFORMS)) {
       expect(options.shell).toBeUndefined();
     });
 
+    it('launchApp without an activity uses monkey with the Leanback launcher category', async () => {
+      resolveExeca({ stdout: 'Events injected: 1' });
+      await expect(utils.launchApp({ packageName: 'com.a', serial: 's1' })).resolves.toBe('Launched com.a');
+      expect(lastExecaCall()).toMatchObject({
+        file: 'adb',
+        args: ['-s', 's1', 'shell', 'monkey', '-p', 'com.a', '-c', 'android.intent.category.LEANBACK_LAUNCHER', '1'],
+        options: { reject: false },
+      });
+    });
+
+    it('launchApp falls back to the regular launcher category, then fails clearly', async () => {
+      resolveExeca({ stdout: '** No activities found to run, monkey aborted.' });
+      resolveExeca({ stdout: 'Events injected: 1' });
+      await expect(utils.launchApp({ packageName: 'com.a', serial: 's1' })).resolves.toBe('Launched com.a');
+      expect(lastExecaCall().args).toContain('android.intent.category.LAUNCHER');
+
+      resolveExeca({ stdout: '** No activities found to run, monkey aborted.' });
+      resolveExeca({ stderr: '** No activities found to run, monkey aborted.' });
+      await expect(utils.launchApp({ packageName: 'com.b', serial: 's1' })).rejects.toThrow('No launchable activity found in com.b');
+    });
+
+    it('launchApp with an explicit activity reports am start errors', async () => {
+      resolveExeca({ stdout: 'Error: Activity class {com.a/.Missing} does not exist.' });
+      await expect(utils.launchApp({ packageName: 'com.a', activity: '.Missing', serial: 's1' })).rejects.toThrow('does not exist');
+    });
+
+    it('listRunningApps returns process names from ps', async () => {
+      resolveExeca({ stdout: 'NAME\ninit\ncom.a\ncom.b:remote\n' });
+      await expect(utils.listRunningApps('s1')).resolves.toEqual(['init', 'com.a', 'com.b:remote']);
+      expect(lastExecaCall().args).toEqual(['-s', 's1', 'shell', 'ps -A -o NAME 2>/dev/null || ps']);
+    });
+
+    it('connectDevice rejects when adb prints a failure with exit code 0', async () => {
+      resolveExeca({ stdout: 'failed to connect to 192.168.0.99:5555' });
+      await expect(utils.connectDevice({ host: '192.168.0.99' })).rejects.toThrow('failed to connect');
+    });
+
     it('spawnLogStream returns the logcat subprocess without a timeout', () => {
       const subprocess = { pid: 3 };
       execaMock.mockReturnValueOnce(subprocess);
@@ -93,16 +130,19 @@ for (const [platform, utils] of Object.entries(ADB_PLATFORMS)) {
 }
 
 describe('amazon-only utilities', () => {
-  it('sendInput runs inputd-cli send on the host', async () => {
-    resolveExeca({ stdout: 'ok' });
-    await expect(amazon.sendInput('KEY_HOME')).resolves.toBe('ok');
-    expect(lastExecaCall()).toEqual({ file: 'inputd-cli', args: ['send', 'KEY_HOME'], options: { timeout: 5000 } });
+  it('sendInput sends the mapped KEYCODE to the selected device over adb', async () => {
+    resolveExeca();
+    await amazon.sendInput({ key: 'KEY_HOME', serial: '192.168.0.20:5555' });
+    expect(lastExecaCall()).toEqual({
+      file: 'adb',
+      args: ['-s', '192.168.0.20:5555', 'shell', 'input', 'keyevent', 'KEYCODE_HOME'],
+      options: { timeout: 5000 },
+    });
   });
 
-  it('loggingCtl forwards the action', async () => {
-    resolveExeca({ stdout: 'enabled' });
-    await expect(amazon.loggingCtl('enable')).resolves.toBe('enabled');
-    expect(lastExecaCall()).toMatchObject({ file: 'LoggingCtl', args: ['enable'] });
+  it('sendInput rejects unknown keys without running adb', async () => {
+    await expect(amazon.sendInput({ key: 'KEY_NOPE', serial: 's1' })).rejects.toThrow('Unknown Fire TV key');
+    expect(execaMock).not.toHaveBeenCalled();
   });
 });
 
@@ -123,16 +163,28 @@ describe('android-only utilities', () => {
     expect(lastExecaCall()).toMatchObject({ file: 'gradle', args: ['clean'] });
   });
 
-  it('listAvds parses avdmanager list avd', async () => {
-    resolveExeca({ stdout: '    Name: TV_API_34\n    API level: 34' });
-    await expect(android.listAvds()).resolves.toEqual([{ name: 'TV_API_34', type: '', api: '34' }]);
-    expect(lastExecaCall()).toMatchObject({ file: 'avdmanager', args: ['list', 'avd'] });
+  it('listEmulators parses emulator -list-avds and skips log noise', async () => {
+    resolveExeca({ stdout: 'INFO    | Storing crashdata in: /tmp\nTV_API_34\nTV_4K\n' });
+    await expect(android.listEmulators()).resolves.toEqual([
+      { name: 'TV_API_34', type: '', api: '' },
+      { name: 'TV_4K', type: '', api: '' },
+    ]);
+    expect(lastExecaCall()).toMatchObject({ file: 'emulator', args: ['-list-avds'] });
   });
 
-  it('launchEmulator starts a detached emulator for the given avdName', async () => {
-    const subprocess = Promise.resolve({ stdout: '' });
-    execaMock.mockReturnValueOnce(subprocess);
-    await android.launchEmulator({ avdName: 'TV_API_34' });
-    expect(lastExecaCall()).toEqual({ file: 'emulator', args: ['-avd', 'TV_API_34'], options: { timeout: 0, detached: true } });
+  it('launchEmulator starts the selected AVD detached and returns once it spawned', async () => {
+    execaMock.mockReturnValueOnce(fakeDetachedProcess());
+    await expect(android.launchEmulator({ name: 'TV_API_34' })).resolves.toBe('Emulator TV_API_34 is starting');
+    expect(lastExecaCall()).toEqual({
+      file: 'emulator',
+      args: ['-avd', 'TV_API_34'],
+      options: { detached: true, stdio: 'ignore', timeout: 0 },
+    });
+  });
+
+  it('launchEmulator surfaces a missing emulator binary', async () => {
+    const missing = Object.assign(new Error('spawn emulator ENOENT'), { code: 'ENOENT' });
+    execaMock.mockReturnValueOnce(fakeDetachedProcess({ failWith: missing }));
+    await expect(android.launchEmulator({ name: 'TV_API_34' })).rejects.toMatchObject({ code: 'ENOENT' });
   });
 });

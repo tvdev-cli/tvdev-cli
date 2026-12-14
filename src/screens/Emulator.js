@@ -2,10 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Box, Text, useInput } from 'ink';
 import Loader from '../components/Loader.js';
 import { ICONS, PLATFORM_META } from '../theme.js';
-import * as tizen   from '../utils/tizen.js';
-import * as android from '../utils/android.js';
-
-const UTILS = { tizen, android };
+import { PLATFORM_UTILS } from '../platforms/index.js';
+import { describeCommandError } from '../platforms/errors.js';
 
 export default function Emulator({ focused, platform }) {
   const [avds,    setAvds]    = useState([]);
@@ -15,21 +13,20 @@ export default function Emulator({ focused, platform }) {
   const [status,  setStatus]  = useState(null);
 
   const meta  = PLATFORM_META[platform];
-  const utils = UTILS[platform];
+  const utils = PLATFORM_UTILS[platform];
 
-  useEffect(() => {
-    async function load() {
-      setLoading(true);
-      try {
-        const list = await utils.listAvds();
-        setAvds(list);
-      } catch {
-        setAvds([]);
-      }
-      setLoading(false);
+  async function load() {
+    setLoading(true);
+    try {
+      setAvds(await utils.listEmulators());
+    } catch (e) {
+      setAvds([]);
+      setStatus({ ok: false, msg: describeCommandError(e, platform) });
     }
-    load();
-  }, [platform]);
+    setLoading(false);
+  }
+
+  useEffect(() => { load(); }, [platform]);
 
   useInput(async (input, key) => {
     if (!focused) return;
@@ -37,10 +34,8 @@ export default function Emulator({ focused, platform }) {
     if (key.upArrow)   setCursor(c => Math.max(0, c - 1));
     if (key.downArrow) setCursor(c => Math.min(avds.length - 1, c + 1));
     if (input === 'r') {
-      setLoading(true);
-      const list = await utils.listAvds().catch(() => []);
-      setAvds(list);
-      setLoading(false);
+      setStatus(null);
+      await load();
     }
 
     if (key.return && avds[cursor]) {
@@ -50,7 +45,7 @@ export default function Emulator({ focused, platform }) {
         await utils.launchEmulator({ name: avds[cursor].name });
         setStatus({ ok: true, msg: `Emulator ${avds[cursor].name} launching...` });
       } catch (e) {
-        setStatus({ ok: false, msg: e.message });
+        setStatus({ ok: false, msg: describeCommandError(e, platform) });
       }
       setWorking(false);
     }

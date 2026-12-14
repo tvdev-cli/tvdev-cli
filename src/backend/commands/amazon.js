@@ -81,22 +81,33 @@ export function buildAdbPullArgs({ remotePath, localPath, serial }) {
   return args;
 }
 
-// inputd-cli — Fire TV remote input simulation
-export const FIRE_TV_KEYS = [
-  'KEY_HOME', 'KEY_BACK', 'KEY_MENU',
-  'KEY_UP', 'KEY_DOWN', 'KEY_LEFT', 'KEY_RIGHT', 'KEY_ENTER',
-  'KEY_PLAY', 'KEY_PAUSE', 'KEY_PLAYPAUSE',
-  'KEY_REWIND', 'KEY_FASTFORWARD',
-  'KEY_VOLUMEUP', 'KEY_VOLUMEDOWN', 'KEY_MUTE',
-  'KEY_0', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4',
-  'KEY_5', 'KEY_6', 'KEY_7', 'KEY_8', 'KEY_9',
-];
+export const FIRE_TV_KEYCODES = {
+  KEY_HOME: 'KEYCODE_HOME',
+  KEY_BACK: 'KEYCODE_BACK',
+  KEY_MENU: 'KEYCODE_MENU',
+  KEY_UP: 'KEYCODE_DPAD_UP',
+  KEY_DOWN: 'KEYCODE_DPAD_DOWN',
+  KEY_LEFT: 'KEYCODE_DPAD_LEFT',
+  KEY_RIGHT: 'KEYCODE_DPAD_RIGHT',
+  KEY_ENTER: 'KEYCODE_DPAD_CENTER',
+  KEY_PLAY: 'KEYCODE_MEDIA_PLAY',
+  KEY_PAUSE: 'KEYCODE_MEDIA_PAUSE',
+  KEY_PLAYPAUSE: 'KEYCODE_MEDIA_PLAY_PAUSE',
+  KEY_REWIND: 'KEYCODE_MEDIA_REWIND',
+  KEY_FASTFORWARD: 'KEYCODE_MEDIA_FAST_FORWARD',
+  KEY_VOLUMEUP: 'KEYCODE_VOLUME_UP',
+  KEY_VOLUMEDOWN: 'KEYCODE_VOLUME_DOWN',
+  KEY_MUTE: 'KEYCODE_VOLUME_MUTE',
+  KEY_0: 'KEYCODE_0',
+  KEY_1: 'KEYCODE_1',
+  KEY_2: 'KEYCODE_2',
+  KEY_3: 'KEYCODE_3',
+  KEY_4: 'KEYCODE_4',
+  KEY_5: 'KEYCODE_5',
+  KEY_6: 'KEYCODE_6',
+  KEY_7: 'KEYCODE_7',
+  KEY_8: 'KEYCODE_8',
+  KEY_9: 'KEYCODE_9',
+};
 
-export function buildInputdArgs({ key }) {
-  return ['send', key];
-}
-
-// LoggingCtl
-export function buildLoggingCtlArgs({ action }) {
-  return [action];
-}
+export const FIRE_TV_KEYS = Object.keys(FIRE_TV_KEYCODES);

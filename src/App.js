@@ -16,7 +16,10 @@ import Inspector     from './screens/Inspector.js';
 import Build         from './screens/Build.js';
 import Emulator      from './screens/Emulator.js';
 import InputSim      from './screens/InputSim.js';
+import ToolStatus     from './components/ToolStatus.js';
 import { NAV_ITEMS } from './theme.js';
+import { resolveGlobalKey, GLOBAL_ACTIONS } from './navigation/globalKeys.js';
+import { useToolAvailability } from './hooks/useToolAvailability.js';
 
 const SCREENS = {
   dashboard: Dashboard,
@@ -42,31 +45,27 @@ export default function App() {
   const [currentDevice,  setCurrentDevice]  = useState(null);
 
   const navItems = platform ? NAV_ITEMS[platform] : [];
+  const toolAvailable = useToolAvailability(platform);
+
+  function resetPlatform() {
+    setPlatform(null);
+    setCurrentDevice(null);
+    setMenuIndex(0);
+    setCurrentScreen('dashboard');
+    setSidebarFocused(true);
+  }
 
   useInput((input, key) => {
     if (!platform) return;
-
-    if (key.ctrl && input === 'c') { exit(); return; }
-    if (input === 'q' && sidebarFocused) { exit(); return; }
-
-    if (sidebarFocused) {
-      if (key.upArrow)   setMenuIndex(i => Math.max(0, i - 1));
-      if (key.downArrow) setMenuIndex(i => Math.min(navItems.length - 1, i + 1));
-      if (key.return) {
-        setCurrentScreen(navItems[menuIndex].id);
-        setSidebarFocused(false);
-      }
-      if (input === 'p') {
-        setPlatform(null);
-        setCurrentDevice(null);
-        setMenuIndex(0);
-        setCurrentScreen('dashboard');
-        setSidebarFocused(true);
-        return;
-      }
-    } else {
-      if (key.escape) setSidebarFocused(true);
-      if (input === 'q') { exit(); return; }
+    const action = resolveGlobalKey({ input, key, sidebarFocused });
+    if (action === GLOBAL_ACTIONS.EXIT) exit();
+    if (action === GLOBAL_ACTIONS.FOCUS_SIDEBAR) setSidebarFocused(true);
+    if (action === GLOBAL_ACTIONS.SWITCH_PLATFORM) resetPlatform();
+    if (action === GLOBAL_ACTIONS.MOVE_UP) setMenuIndex(i => Math.max(0, i - 1));
+    if (action === GLOBAL_ACTIONS.MOVE_DOWN) setMenuIndex(i => Math.min(navItems.length - 1, i + 1));
+    if (action === GLOBAL_ACTIONS.OPEN_SCREEN) {
+      setCurrentScreen(navItems[menuIndex].id);
+      setSidebarFocused(false);
     }
   });
 
@@ -88,13 +87,8 @@ export default function App() {
 
   return (
     <Box flexDirection="column" width={cols}>
-      <Header currentDevice={currentDevice} platform={platform} onChangePlatform={() => {
-        setPlatform(null);
-        setCurrentDevice(null);
-        setMenuIndex(0);
-        setCurrentScreen('dashboard');
-        setSidebarFocused(true);
-      }} />
+      <Header currentDevice={currentDevice} platform={platform} onChangePlatform={resetPlatform} />
+      <ToolStatus platform={platform} available={toolAvailable} />
 
       <Box>
         <Sidebar

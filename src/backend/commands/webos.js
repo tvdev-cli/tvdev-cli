@@ -73,7 +73,14 @@ export function buildPullArgs({ remotePath, localPath, device }) {
 export function buildShellArgs({ command, device }) {
   const args = [];
   if (device) args.push('-d', device);
-  args.push('--cmd', command);
+  args.push('-r', command);
+  return args;
+}
+
+export function buildNovacomRunArgs({ command, device }) {
+  const args = [];
+  if (device) args.push('-d', device);
+  args.push('--run', command);
   return args;
 }
 
@@ -92,9 +99,9 @@ export function buildDeviceInfoArgs(device) {
   return args;
 }
 
-export function buildInspectorArgs({ appId, device, serviceId }) {
-  const args = [appId];
-  if (device)    args.push('-d', device);
-  if (serviceId) args.push('-s', serviceId);
+export function buildInspectorArgs({ appId, device }) {
+  const args = [];
+  if (device) args.push('-d', device);
+  args.push('-a', appId);
   return args;
 }

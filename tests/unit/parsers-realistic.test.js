@@ -43,18 +43,25 @@ describe('Tizen parsers with edge cases', () => {
     ]);
   });
 
-  it('parseTizenTemplates ignores lines without a number prefix', () => {
-    expect(parseTizenTemplates('Available:\n 1. WebBasicapp  Basic\nnoise\n2.   BasicEmptyProject')).toEqual([
+  it('parseTizenTemplates reads numbered and bare template names and skips headers', () => {
+    expect(parseTizenTemplates('Available templates:\n 1. WebBasicapp  Basic\n2.   BasicEmptyProject\nnot a template line')).toEqual([
       { name: 'WebBasicapp', description: 'Basic' },
       { name: 'BasicEmptyProject', description: '' },
     ]);
   });
 
-  it('parseTizenApps reads pkgid and version', () => {
+  it('parseTizenApps reads the bracket format of pkgcmd -l and derives the app id', () => {
+    const out = 'pkg_type [wgt]\tpkgid [0ifISz74ep]\tname [BasicProject]\tversion [1.0.0]';
+    expect(parseTizenApps(out)).toEqual([
+      { id: '0ifISz74ep', name: 'BasicProject', version: '1.0.0', appId: '0ifISz74ep.BasicProject' },
+    ]);
+  });
+
+  it('parseTizenApps also reads the colon format and falls back to the pkgid', () => {
     const out = 'pkg_type [wgt] pkgid : abc.MyApp version : 1.0.1\npkg_type [tpk] pkgid : org.tizen.x';
     expect(parseTizenApps(out)).toEqual([
-      { id: 'abc.MyApp', version: '1.0.1' },
-      { id: 'org.tizen.x', version: '' },
+      { id: 'abc.MyApp', name: '', version: '1.0.1', appId: 'abc.MyApp' },
+      { id: 'org.tizen.x', name: '', version: '', appId: 'org.tizen.x' },
     ]);
   });
 

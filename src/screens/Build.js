@@ -3,10 +3,9 @@ import { Box, Text, useInput } from 'ink';
 import TextInput from 'ink-text-input';
 import Loader from '../components/Loader.js';
 import { ICONS, PLATFORM_META } from '../theme.js';
-import * as tizen   from '../utils/tizen.js';
-import * as android from '../utils/android.js';
-
-const UTILS = { tizen, android };
+import ErrorBox from '../components/ErrorBox.js';
+import { PLATFORM_UTILS } from '../platforms/index.js';
+import { describeCommandError } from '../platforms/errors.js';
 
 const TASKS = {
   android: [
@@ -17,7 +16,7 @@ const TASKS = {
   ],
   tizen: [
     { id: 'build-web',  label: 'Build Web App',   hint: 'tizen build-web' },
-    { id: 'package-wgt', label: 'Package → .wgt', hint: 'tizen package -t wgt' },
+    { id: 'package-wgt', label: 'Build + Package .wgt', hint: 'tizen build-web && tizen package -t wgt' },
   ],
 };
 
@@ -25,7 +24,7 @@ const STEPS = { SELECT: 0, DIR: 1, BUILDING: 2, DONE: 3 };
 
 export default function Build({ focused, platform }) {
   const meta   = PLATFORM_META[platform];
-  const utils  = UTILS[platform];
+  const utils  = PLATFORM_UTILS[platform];
   const tasks  = TASKS[platform] ?? TASKS.android;
 
   const [taskIdx,  setTaskIdx]  = useState(0);
@@ -51,12 +50,17 @@ export default function Build({ focused, platform }) {
           ? `Build successful${out.apkPath ? `\nAPK: ${out.apkPath}` : ''}`
           : 'Build failed — check output');
       } else {
-        out = await utils.buildApp({ projectDir: projDir });
-        setResult(out || 'Build complete');
+        const buildOutput = await utils.buildApp({ projectDir: projDir });
+        if (tasks[taskIdx].id === 'package-wgt') {
+          const { output: packageOutput, pkgFile } = await utils.packageApp({ projectDir: projDir });
+          setResult(pkgFile ? `Package created: ${pkgFile}` : packageOutput || 'Package complete');
+        } else {
+          setResult(buildOutput || 'Build complete');
+        }
       }
       setStep(STEPS.DONE);
     } catch (e) {
-      setError(e.message);
+      setError(describeCommandError(e, platform));
       setStep(STEPS.DIR);
     }
     setWorking(false);
@@ -85,11 +89,7 @@ export default function Build({ focused, platform }) {
     <Box flexDirection="column" padding={1} gap={1}>
       <Text bold color={meta.color}>{ICONS.build}  Build  <Text color="gray">[{meta.label}]</Text></Text>
 
-      {error && (
-        <Box borderStyle="round" borderColor="red" paddingX={1}>
-          <Text color="red">{ICONS.cross}  {error}</Text>
-        </Box>
-      )}
+      <ErrorBox message={error} />
       {working && <Loader label="Building..." color={meta.color} />}
 
       {step === STEPS.SELECT && (

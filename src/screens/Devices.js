@@ -3,12 +3,9 @@ import { Box, Text, useInput } from 'ink';
 import TextInput from 'ink-text-input';
 import Loader from '../components/Loader.js';
 import { ICONS, PLATFORM_META } from '../theme.js';
-import * as webos   from '../utils/webos.js';
-import * as tizen   from '../utils/tizen.js';
-import * as amazon  from '../utils/amazon.js';
-import * as android from '../utils/android.js';
-
-const UTILS = { webos, tizen, amazon, android };
+import { PLATFORM_UTILS } from '../platforms/index.js';
+import { deviceKeyOf, deviceLabelOf, networkAddressOf } from '../platforms/device.js';
+import { describeCommandError } from '../platforms/errors.js';
 const MODES = { LIST: 'list', ADD: 'add', CONFIRM_REMOVE: 'confirm_remove' };
 
 const WEBOS_FIELDS  = ['name', 'host', 'port', 'username', 'password'];
@@ -27,6 +24,10 @@ function getDefaultForm(platform) {
   return { host: '', port: '5555' };
 }
 
+function maskedValue(field, value) {
+  return field === 'password' && value ? '*'.repeat(value.length) : value;
+}
+
 function getFormLabel(field, platform) {
   if (field === 'port' && platform === 'webos')   return 'SSH Port';
   if (field === 'port' && platform === 'tizen')   return 'SDB Port';
@@ -43,7 +44,8 @@ export default function Devices({ focused, platform, onDeviceChange }) {
   const [working, setWorking]   = useState(false);
 
   const meta   = PLATFORM_META[platform];
-  const utils  = UTILS[platform];
+  const utils  = PLATFORM_UTILS[platform];
+  const fail   = (e) => setStatus({ ok: false, msg: describeCommandError(e, platform) });
   const fields = getFields(platform);
 
   const [form,      setForm]      = useState(getDefaultForm(platform));
@@ -51,8 +53,12 @@ export default function Devices({ focused, platform, onDeviceChange }) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const devs = await utils.listDevices().catch(() => []);
-    setDevices(devs);
+    try {
+      setDevices(await utils.listDevices());
+    } catch (e) {
+      setDevices([]);
+      fail(e);
+    }
     setLoading(false);
   }, [platform]);
 
@@ -76,14 +82,14 @@ export default function Devices({ focused, platform, onDeviceChange }) {
           setStatus({ ok: true, msg: `Default set to ${devices[cursor].name}` });
           await load();
         } catch (e) {
-          setStatus({ ok: false, msg: e.message });
+          fail(e);
         }
         setWorking(false);
       }
 
       if ((key.return || input === 's') && devices[cursor] && platform !== 'webos') {
         onDeviceChange({ ...devices[cursor], default: true });
-        setStatus({ ok: true, msg: `Active device set to ${devices[cursor].name ?? devices[cursor].serial}` });
+        setStatus({ ok: true, msg: `Active device set to ${deviceLabelOf(devices[cursor])}` });
       }
     }
 
@@ -120,7 +126,7 @@ export default function Devices({ focused, platform, onDeviceChange }) {
           await load();
           setMode(MODES.LIST);
         } catch (e) {
-          setStatus({ ok: false, msg: e.message });
+          fail(e);
         }
         setWorking(false);
       }
@@ -132,14 +138,20 @@ export default function Devices({ focused, platform, onDeviceChange }) {
         try {
           if (platform === 'webos') {
             await utils.removeDevice(devices[cursor].name);
+            setStatus({ ok: true, msg: `Removed ${deviceLabelOf(devices[cursor])}` });
           } else {
-            await utils.disconnectDevice({ host: devices[cursor].host, port: devices[cursor].port });
+            const address = networkAddressOf(devices[cursor]);
+            if (address) {
+              await utils.disconnectDevice(address);
+              setStatus({ ok: true, msg: `Disconnected ${deviceLabelOf(devices[cursor])}` });
+            } else {
+              setStatus({ ok: false, msg: `${deviceLabelOf(devices[cursor])} is attached by USB; unplug the cable to disconnect it` });
+            }
           }
-          setStatus({ ok: true, msg: `Removed ${devices[cursor].name ?? devices[cursor].serial}` });
           setCursor(0);
           await load();
         } catch (e) {
-          setStatus({ ok: false, msg: e.message });
+          fail(e);
         }
         setMode(MODES.LIST);
         setWorking(false);
@@ -177,13 +189,13 @@ export default function Devices({ focused, platform, onDeviceChange }) {
             </Box>
             {devices.length === 0 && <Text color="gray">  No devices. Press [a] to add / connect.</Text>}
             {devices.map((d, i) => (
-              <Box key={d.name ?? d.serial}>
+              <Box key={deviceKeyOf(d, i)}>
                 <Text
                   bold={focused && i === cursor}
                   color={focused && i === cursor ? meta.color : d.default ? 'green' : 'white'}
                 >
                   {focused && i === cursor ? '▶ ' : '  '}
-                  {(d.name ?? d.serial).padEnd(22)}
+                  {deviceLabelOf(d).padEnd(22)}
                   <Text color="gray">{'  ' + (d.host ?? '').padEnd(16)}</Text>
                   <Text color="gray">{'  ' + String(d.port ?? '')}</Text>
                   {d.default && <Text color="green">  ★</Text>}
@@ -210,12 +222,18 @@ export default function Devices({ focused, platform, onDeviceChange }) {
                   value={form[field] ?? ''}
                   onChange={v => setForm(f => ({ ...f, [field]: v }))}
                   placeholder={field === 'port' ? (platform === 'tizen' ? '26101' : '5555') : `Enter ${field}...`}
+                  mask={field === 'password' ? '*' : undefined}
                 />
               ) : (
-                <Text color="white">{form[field] || <Text dimColor>(empty)</Text>}</Text>
+                <Text color="white">{maskedValue(field, form[field]) || <Text dimColor>(empty)</Text>}</Text>
               )}
             </Box>
           ))}
+          {platform === 'webos' && (
+            <Text color="yellow" wrap="wrap">
+              {ICONS.warn}  ares-setup-device only accepts the password as a command argument, visible to other local processes while it runs. Leave it empty for TV Developer Mode (key + passphrase).
+            </Text>
+          )}
           <Text dimColor>Tab/↓ next  ↑ back  Last field Enter submits  Esc cancel</Text>
         </Box>
       )}
@@ -223,7 +241,7 @@ export default function Devices({ focused, platform, onDeviceChange }) {
       {mode === MODES.CONFIRM_REMOVE && devices[cursor] && (
         <Box borderStyle="round" borderColor="red" paddingX={2} paddingY={1}>
           <Text color="red">{removeLabel} </Text>
-          <Text bold color="white">{devices[cursor].name ?? devices[cursor].serial}</Text>
+          <Text bold color="white">{deviceLabelOf(devices[cursor])}</Text>
           <Text color="red">? </Text>
           <Text color="yellow">[y] Yes  [n] No</Text>
         </Box>

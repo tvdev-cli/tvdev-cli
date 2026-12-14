@@ -3,7 +3,8 @@ import { Box, Text, useInput } from 'ink';
 import Loader from '../components/Loader.js';
 import { ICONS, PLATFORM_META } from '../theme.js';
 import { sendInput } from '../utils/amazon.js';
-import { FIRE_TV_KEYS } from '../backend/commands/amazon.js';
+import { deviceIdOf, deviceLabelOf } from '../platforms/device.js';
+import { describeCommandError } from '../platforms/errors.js';
 
 const KEY_GROUPS = [
   { label: 'Navigation', keys: ['KEY_UP', 'KEY_DOWN', 'KEY_LEFT', 'KEY_RIGHT', 'KEY_ENTER'] },
@@ -21,7 +22,7 @@ export default function InputSim({ focused, currentDevice, platform }) {
   const [inKey,    setInKey]    = useState(false);
 
   const meta   = PLATFORM_META[platform];
-  const device = currentDevice?.name ?? currentDevice?.serial;
+  const device = deviceIdOf(currentDevice);
 
   const currentGroup = KEY_GROUPS[groupIdx];
   const currentKeys  = currentGroup.keys;
@@ -30,8 +31,8 @@ export default function InputSim({ focused, currentDevice, platform }) {
     if (!focused) return;
 
     if (!inKey) {
-      if (key.upArrow)    setGroupIdx(g => Math.max(0, g - 1));
-      if (key.downArrow)  setGroupIdx(g => Math.min(KEY_GROUPS.length - 1, g + 1));
+      if (key.upArrow)    { setGroupIdx(g => Math.max(0, g - 1)); setKeyIdx(0); }
+      if (key.downArrow)  { setGroupIdx(g => Math.min(KEY_GROUPS.length - 1, g + 1)); setKeyIdx(0); }
       if (key.rightArrow) setInKey(true);
       if (key.return)     setInKey(true);
     } else {
@@ -43,10 +44,10 @@ export default function InputSim({ focused, currentDevice, platform }) {
         setWorking(true);
         setStatus(null);
         try {
-          await sendInput(tvKey);
+          await sendInput({ key: tvKey, serial: device });
           setStatus({ ok: true, msg: `Sent: ${tvKey}` });
         } catch (e) {
-          setStatus({ ok: false, msg: e.message });
+          setStatus({ ok: false, msg: describeCommandError(e, platform) });
         }
         setWorking(false);
       }
@@ -64,8 +65,8 @@ export default function InputSim({ focused, currentDevice, platform }) {
 
   return (
     <Box flexDirection="column" padding={1} gap={1}>
-      <Text bold color={meta.color}>{ICONS.input}  Input Simulator  <Text color="gray">[{device}]</Text></Text>
-      <Text color="gray" dimColor>Sends remote control key events via inputd-cli</Text>
+      <Text bold color={meta.color}>{ICONS.input}  Input Simulator  <Text color="gray">[{deviceLabelOf(currentDevice)}]</Text></Text>
+      <Text color="gray" dimColor>Sends remote control key events via adb shell input keyevent</Text>
 
       {status && (
         <Box borderStyle="round" borderColor={status.ok ? 'green' : 'red'} paddingX={1}>

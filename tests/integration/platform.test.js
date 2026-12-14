@@ -67,11 +67,12 @@ describe('platform switch — source verification', () => {
     expect(src).toMatch(/p\s+Platform/i);
   });
 
-  it('App handles p key to reset platform (setPlatform null)', async () => {
+  it('App maps p on the sidebar to a platform switch that resets the platform', async () => {
     const { readFileSync } = await import('fs');
     const { resolve } = await import('path');
+    const { resolveGlobalKey, GLOBAL_ACTIONS } = await import('../../src/navigation/globalKeys.js');
+    expect(resolveGlobalKey({ input: 'p', key: {}, sidebarFocused: true })).toBe(GLOBAL_ACTIONS.SWITCH_PLATFORM);
     const src = readFileSync(resolve('src/App.js'), 'utf8');
-    expect(src).toMatch(/input === ['"]p['"]/);
     expect(src).toMatch(/setPlatform\(null\)/);
   });
 

@@ -20,18 +20,20 @@ describe('webos.checkAvailable', () => {
 });
 
 describe('webos.listDevices', () => {
-  it('parses the JSON printed by --listfull', async () => {
-    const devices = [{ name: 'emulator', profile: 'tv' }];
-    resolveExeca({ stdout: JSON.stringify(devices) });
-    await expect(webos.listDevices()).resolves.toEqual(devices);
-    expect(lastExecaCall()).toMatchObject({ file: 'ares-setup-device', args: ['--listfull'] });
-  });
-
-  it('falls back to the table parser when the output is not JSON', async () => {
-    resolveExeca({ stdout: 'name host port username\nmytv 192.168.1.10 22 root' });
+  it('parses the documented --list table, including the (default) marker', async () => {
+    resolveExeca({
+      stdout: [
+        'name                deviceinfo                  connection  profile',
+        '------------------  --------------------------  ----------  -------',
+        'emulator (default)  developer@127.0.0.1:6622    ssh         tv',
+        'tv                  prisoner@10.123.45.67:9922  ssh         tv',
+      ].join('\n'),
+    });
     await expect(webos.listDevices()).resolves.toEqual([
-      { name: 'mytv', host: '192.168.1.10', port: '22', username: 'root', default: false },
+      { name: 'emulator', host: '127.0.0.1', port: '6622', username: 'developer', default: true },
+      { name: 'tv', host: '10.123.45.67', port: '9922', username: 'prisoner', default: false },
     ]);
+    expect(lastExecaCall()).toMatchObject({ file: 'ares-setup-device', args: ['--list'] });
   });
 
   it('propagates execa failures', async () => {
@@ -124,13 +126,26 @@ describe('webos device I/O', () => {
     expect(lastExecaCall()).toMatchObject({ file: 'ares-pull', args: ['/tmp/a', './a', '-d', 'tv'] });
   });
 
-  it('runShellCommand joins stdout and stderr and passes the command as one argument', async () => {
+  it('runShellCommand uses ares-shell -r and passes the command as one argument', async () => {
     resolveExeca({ stdout: 'out', stderr: 'err' });
     await expect(webos.runShellCommand({ command: 'ls -la; id', device: 'tv' })).resolves.toBe('outerr');
     const { file, args, options } = lastExecaCall();
     expect(file).toBe('ares-shell');
-    expect(args).toEqual(['-d', 'tv', '--cmd', 'ls -la; id']);
+    expect(args).toEqual(['-d', 'tv', '-r', 'ls -la; id']);
     expect(options.shell).toBeUndefined();
+  });
+
+  it('runShellCommand falls back to ares-novacom --run when ares-shell is missing (webOS TV CLI)', async () => {
+    execaMock.mockRejectedValueOnce(Object.assign(new Error('spawn ares-shell ENOENT'), { code: 'ENOENT' }));
+    resolveExeca({ stdout: 'root' });
+    await expect(webos.runShellCommand({ command: 'id', device: 'tv' })).resolves.toBe('root');
+    expect(lastExecaCall()).toMatchObject({ file: 'ares-novacom', args: ['-d', 'tv', '--run', 'id'] });
+  });
+
+  it('runShellCommand does not fall back on ordinary command failures', async () => {
+    rejectExeca('device unreachable');
+    await expect(webos.runShellCommand({ command: 'id', device: 'tv' })).rejects.toThrow('device unreachable');
+    expect(execaMock).toHaveBeenCalledTimes(1);
   });
 
   it('spawnLogStream returns the subprocess without a timeout', () => {
@@ -140,12 +155,16 @@ describe('webos device I/O', () => {
     expect(lastExecaCall()).toEqual({ file: 'ares-log', args: ['-d', 'tv', '-f', '-n', '50'], options: { timeout: 0 } });
   });
 
-  it('getDeviceInfo and launchInspector call the matching ares tools', async () => {
+  it('getDeviceInfo calls ares-device', async () => {
     resolveExeca({ stdout: 'info' });
     await expect(webos.getDeviceInfo('tv')).resolves.toBe('info');
     expect(lastExecaCall()).toMatchObject({ file: 'ares-device', args: ['-d', 'tv'] });
-    resolveExeca({ stdout: 'http://localhost:9998' });
-    await expect(webos.launchInspector({ appId: 'com.a', device: 'tv' })).resolves.toBe('http://localhost:9998');
-    expect(lastExecaCall()).toMatchObject({ file: 'ares-inspect', args: ['com.a', '-d', 'tv'] });
+  });
+
+  it('spawnInspector keeps ares-inspect running with merged output and no timeout', () => {
+    const subprocess = { pid: 4 };
+    execaMock.mockReturnValueOnce(subprocess);
+    expect(webos.spawnInspector({ appId: 'com.a', device: 'tv' })).toBe(subprocess);
+    expect(lastExecaCall()).toEqual({ file: 'ares-inspect', args: ['-d', 'tv', '-a', 'com.a'], options: { timeout: 0, all: true } });
   });
 });

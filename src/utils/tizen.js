@@ -4,6 +4,7 @@ import {
   parseTizenTemplates,
   parseTizenApps,
   parseWgtFilename,
+  parseEmulatorNames,
 } from '../backend/parsers/tizen.js';
 import {
   buildSdbDevicesArgs,
@@ -13,14 +14,20 @@ import {
   buildSdbPushArgs,
   buildSdbPullArgs,
   buildSdbLogArgs,
+  buildTizenListTemplatesArgs,
   buildTizenCreateArgs,
   buildTizenBuildArgs,
   buildTizenPackageArgs,
   buildTizenInstallArgs,
   buildTizenRunArgs,
   buildTizenUninstallArgs,
+  buildEmulatorListArgs,
   buildEmulatorLaunchArgs,
 } from '../backend/commands/tizen.js';
+import { INSTALL_HINTS } from '../platforms/installHints.js';
+import { startDetached } from './detached.js';
+
+export const BUILD_RESULT_DIR = '.buildResult';
 
 export async function checkAvailable() {
   try {
@@ -38,6 +45,7 @@ export async function listDevices() {
 
 export async function connectDevice(opts) {
   const { stdout } = await execa('sdb', buildSdbConnectArgs(opts), { timeout: 15000 });
+  if (/failed|cannot|unable/i.test(stdout)) throw new Error(stdout.trim());
   return stdout;
 }
 
@@ -46,8 +54,8 @@ export async function disconnectDevice(opts) {
   return stdout;
 }
 
-export async function listTemplates() {
-  const { stdout } = await execa('tizen', ['list-templates'], { timeout: 10000 });
+export async function listTemplates(opts) {
+  const { stdout } = await execa('tizen', buildTizenListTemplatesArgs(opts), { timeout: 10000 });
   return parseTizenTemplates(stdout);
 }
 
@@ -61,9 +69,10 @@ export async function buildApp(opts) {
   return (stdout || '') + (stderr || '');
 }
 
-export async function packageApp(opts) {
-  const { stdout } = await execa('tizen', buildTizenPackageArgs(opts), { timeout: 60000 });
-  return { output: stdout, pkgFile: parseWgtFilename(stdout, opts.projectDir ?? '.') };
+export async function packageApp({ projectDir, cert }) {
+  const buildResultDir = `${projectDir}/${BUILD_RESULT_DIR}`;
+  const { stdout } = await execa('tizen', buildTizenPackageArgs({ projectDir: buildResultDir, cert }), { timeout: 60000 });
+  return { output: stdout, pkgFile: parseWgtFilename(stdout, buildResultDir) };
 }
 
 export async function installApp(opts) {
@@ -71,8 +80,8 @@ export async function installApp(opts) {
   return stdout;
 }
 
-export async function listInstalledApps(device) {
-  const { stdout } = await execa('sdb', buildSdbShellArgs({ command: '0 pkgcmd -l', serial: device }), { timeout: 15000 });
+export async function listInstalledApps(serial) {
+  const { stdout } = await execa('sdb', buildSdbShellArgs({ command: '0 pkgcmd -l', serial }), { timeout: 15000 });
   return parseTizenApps(stdout);
 }
 
@@ -105,9 +114,14 @@ export function spawnLogStream(opts) {
   return execa('sdb', buildSdbLogArgs(opts), { timeout: 0 });
 }
 
-export async function launchEmulator(opts) {
-  const { stdout } = await execa('tizen', buildEmulatorLaunchArgs(opts), { timeout: 30000 });
-  return stdout;
+export async function listEmulators() {
+  const { stdout } = await execa('em-cli', buildEmulatorListArgs(), { timeout: 15000 });
+  return parseEmulatorNames(stdout);
 }
 
-export const INSTALL_HINT = 'Install Tizen Studio from developer.samsung.com/smarttv';
+export async function launchEmulator({ name }) {
+  await startDetached('em-cli', buildEmulatorLaunchArgs({ name }));
+  return `Emulator ${name} is starting`;
+}
+
+export const INSTALL_HINT = INSTALL_HINTS.tizen;

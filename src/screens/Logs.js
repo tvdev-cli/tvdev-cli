@@ -2,13 +2,18 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Box, Text, useInput } from 'ink';
 import Loader from '../components/Loader.js';
 import { ICONS, PLATFORM_META } from '../theme.js';
-import * as webos   from '../utils/webos.js';
-import * as tizen   from '../utils/tizen.js';
-import * as amazon  from '../utils/amazon.js';
-import * as android from '../utils/android.js';
+import ErrorBox from '../components/ErrorBox.js';
+import { PLATFORM_UTILS } from '../platforms/index.js';
+import { deviceIdOf, deviceLabelOf } from '../platforms/device.js';
+import { describeCommandError, isToolMissing } from '../platforms/errors.js';
 
-const UTILS = { webos, tizen, amazon, android };
 const MAX_LINES = 50;
+const WEBOS_LOG_NOTE = 'ares-log ships with the webOS OSE CLI; the webOS TV CLI has no log command.';
+
+function describeLogError(error, platform) {
+  const message = describeCommandError(error, platform);
+  return platform === 'webos' && isToolMissing(error) ? `${message} ${WEBOS_LOG_NOTE}` : message;
+}
 
 export default function Logs({ focused, currentDevice, platform }) {
   const [lines,     setLines]     = useState([]);
@@ -16,10 +21,16 @@ export default function Logs({ focused, currentDevice, platform }) {
   const [streaming, setStreaming] = useState(false);
   const [error,     setError]     = useState(null);
   const procRef = useRef(null);
+  const pausedRef = useRef(false);
 
   const meta   = PLATFORM_META[platform];
-  const utils  = UTILS[platform];
-  const device = currentDevice?.name ?? currentDevice?.serial;
+  const utils  = PLATFORM_UTILS[platform];
+  const device = deviceIdOf(currentDevice);
+
+  function togglePause() {
+    pausedRef.current = !pausedRef.current;
+    setPaused(pausedRef.current);
+  }
 
   function startStream() {
     if (procRef.current) { procRef.current.kill(); procRef.current = null; }
@@ -36,7 +47,7 @@ export default function Logs({ focused, currentDevice, platform }) {
       procRef.current = proc;
 
       proc.stdout?.on('data', (chunk) => {
-        if (paused) return;
+        if (pausedRef.current) return;
         const newLines = chunk.toString().split('\n').filter(Boolean);
         setLines(prev => [...prev, ...newLines].slice(-MAX_LINES));
       });
@@ -46,11 +57,12 @@ export default function Logs({ focused, currentDevice, platform }) {
       });
 
       proc.catch((e) => {
-        if (e.signal !== 'SIGTERM') setError(e.message);
+        if (procRef.current !== proc) return;
+        if (!e.isTerminated) setError(describeLogError(e, platform));
         setStreaming(false);
       });
     } catch (e) {
-      setError(e.message);
+      setError(describeLogError(e, platform));
       setStreaming(false);
     }
   }
@@ -62,7 +74,7 @@ export default function Logs({ focused, currentDevice, platform }) {
 
   useInput((input) => {
     if (!focused) return;
-    if (input === 'p') setPaused(p => !p);
+    if (input === 'p') togglePause();
     if (input === 'c') setLines([]);
     if (input === 'r') startStream();
   }, { isActive: focused });
@@ -78,17 +90,13 @@ export default function Logs({ focused, currentDevice, platform }) {
   return (
     <Box flexDirection="column" padding={1} gap={1}>
       <Box justifyContent="space-between">
-        <Text bold color={meta.color}>{ICONS.logs}  Log Viewer  <Text color="gray">[{device}]</Text></Text>
+        <Text bold color={meta.color}>{ICONS.logs}  Log Viewer  <Text color="gray">[{deviceLabelOf(currentDevice)}]</Text></Text>
         <Text color={paused ? 'yellow' : 'green'}>
           {paused ? `${ICONS.stopped} PAUSED` : streaming ? `${ICONS.running} LIVE` : `${ICONS.disconnected} STOPPED`}
         </Text>
       </Box>
 
-      {error && (
-        <Box borderStyle="round" borderColor="red" paddingX={1}>
-          <Text color="red">{ICONS.cross}  {error}</Text>
-        </Box>
-      )}
+      <ErrorBox message={error} />
 
       {!streaming && !error && <Loader label="Starting log stream..." color={meta.color} />}
 

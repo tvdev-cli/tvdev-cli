@@ -14,7 +14,7 @@ import {
 
 // Amazon
 import {
-  buildAdbConnectArgs, buildAdbInstallArgs, buildInputdArgs,
+  buildAdbConnectArgs, buildAdbInstallArgs, FIRE_TV_KEYCODES, FIRE_TV_KEYS,
 } from '../../src/backend/commands/amazon.js';
 
 // Android
@@ -60,8 +60,7 @@ describe('webOS commands', () => {
 
   it('buildShellArgs', () => {
     const args = buildShellArgs({ command: 'ls -la', device: 'tv' });
-    expect(args).toContain('--cmd');
-    expect(args).toContain('ls -la');
+    expect(args).toEqual(['-d', 'tv', '-r', 'ls -la']);
   });
 
   it('buildLogArgs follow', () => {
@@ -99,16 +98,13 @@ describe('Tizen commands', () => {
   });
 
   it('buildTizenInstallArgs with serial', () => {
-    const args = buildTizenInstallArgs({ wgtPath: 'app.wgt', serial: 'TV01' });
-    expect(args).toContain('install');
-    expect(args).toContain('-t');
-    expect(args).toContain('TV01');
+    const args = buildTizenInstallArgs({ wgtPath: '/work/App/.buildResult/app.wgt', serial: '192.168.0.5:26101' });
+    expect(args).toEqual(['install', '-n', 'app.wgt', '-s', '192.168.0.5:26101', '--', '/work/App/.buildResult']);
   });
 
   it('buildTizenRunArgs', () => {
-    const args = buildTizenRunArgs({ appId: 'com.example.app', serial: 'TV01' });
-    expect(args).toContain('run');
-    expect(args).toContain('com.example.app');
+    const args = buildTizenRunArgs({ appId: 'abc.MyApp', serial: 'TV01' });
+    expect(args).toEqual(['run', '-p', 'abc.MyApp', '-s', 'TV01']);
   });
 });
 
@@ -126,10 +122,11 @@ describe('Amazon commands', () => {
     expect(args).toContain('app.apk');
   });
 
-  it('buildInputdArgs', () => {
-    const args = buildInputdArgs({ key: 'KEY_HOME' });
-    expect(args).toContain('send');
-    expect(args).toContain('KEY_HOME');
+  it('maps every Fire TV key to an Android KEYCODE', () => {
+    expect(FIRE_TV_KEYS).toHaveLength(26);
+    for (const key of FIRE_TV_KEYS) expect(FIRE_TV_KEYCODES[key]).toMatch(/^KEYCODE_[A-Z0-9_]+$/);
+    expect(FIRE_TV_KEYCODES.KEY_ENTER).toBe('KEYCODE_DPAD_CENTER');
+    expect(FIRE_TV_KEYCODES.KEY_MUTE).toBe('KEYCODE_VOLUME_MUTE');
   });
 });
 
@@ -151,7 +148,7 @@ describe('Android commands', () => {
   });
 
   it('buildEmulatorArgs', () => {
-    const args = buildEmulatorArgs({ avdName: 'TV_API33' });
+    const args = buildEmulatorArgs({ name: 'TV_API33' });
     expect(args).toContain('-avd');
     expect(args).toContain('TV_API33');
   });

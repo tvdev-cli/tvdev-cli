@@ -2,12 +2,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Box, Text, useInput } from 'ink';
 import Loader from '../components/Loader.js';
 import { ICONS, PLATFORM_META } from '../theme.js';
-import * as webos   from '../utils/webos.js';
-import * as tizen   from '../utils/tizen.js';
-import * as amazon  from '../utils/amazon.js';
-import * as android from '../utils/android.js';
-
-const UTILS = { webos, tizen, amazon, android };
+import ErrorBox from '../components/ErrorBox.js';
+import { PLATFORM_UTILS } from '../platforms/index.js';
+import { deviceIdOf, deviceLabelOf } from '../platforms/device.js';
+import { describeCommandError } from '../platforms/errors.js';
 const MODES = { LIST: 'list', CONFIRM_REMOVE: 'confirm_remove', LAUNCH_OPTS: 'launch_opts' };
 
 export default function Apps({ focused, currentDevice, platform }) {
@@ -20,17 +18,19 @@ export default function Apps({ focused, currentDevice, platform }) {
   const [working, setWorking] = useState(false);
 
   const meta   = PLATFORM_META[platform];
-  const utils  = UTILS[platform];
-  const device = currentDevice?.name ?? currentDevice?.serial;
+  const utils  = PLATFORM_UTILS[platform];
+  const device = deviceIdOf(currentDevice);
+  const canTrackRunning = typeof utils.listRunningApps === 'function';
+  const fail = (e) => setStatus({ ok: false, msg: describeCommandError(e, platform) });
 
   const load = useCallback(async () => {
     if (!device) { setLoading(false); return; }
     setLoading(true);
-    const ins = await utils.listInstalledApps(device).catch(() => []);
-    setApps(ins);
-    if (utils.listRunningApps) {
-      const run = await utils.listRunningApps(device).catch(() => []);
-      setRunning(run);
+    try {
+      setApps(await utils.listInstalledApps(device));
+      if (canTrackRunning) setRunning(await utils.listRunningApps(device));
+    } catch (e) {
+      fail(e);
     }
     setCursor(0);
     setLoading(false);
@@ -63,20 +63,20 @@ export default function Apps({ focused, currentDevice, platform }) {
               setStatus({ ok: true, msg: `Launched ${app.id}` });
             }
           } else if (platform === 'tizen') {
-            await utils.launchApp({ appId: app.id, serial: device });
-            setStatus({ ok: true, msg: `Launched ${app.id}` });
+            await utils.launchApp({ appId: app.appId ?? app.id, serial: device });
+            setStatus({ ok: true, msg: `Launched ${app.appId ?? app.id}` });
           } else {
             if (isRunning(app.id)) {
               await utils.stopApp({ packageName: app.id, serial: device });
               setStatus({ ok: true, msg: `Stopped ${app.id}` });
             } else {
-              await utils.launchApp({ packageName: app.id, activity: '.MainActivity', serial: device });
+              await utils.launchApp({ packageName: app.id, serial: device });
               setStatus({ ok: true, msg: `Launched ${app.id}` });
             }
           }
           await load();
         } catch (e) {
-          setStatus({ ok: false, msg: e.message });
+          fail(e);
         }
         setWorking(false);
       }
@@ -91,14 +91,14 @@ export default function Apps({ focused, currentDevice, platform }) {
           if (platform === 'webos') {
             await utils.removeApp({ appId: app.id, device });
           } else if (platform === 'tizen') {
-            await utils.removeApp({ appId: app.id, serial: device });
+            await utils.removeApp({ appId: app.appId ?? app.id, serial: device });
           } else {
             await utils.removeApp({ packageName: app.id, serial: device });
           }
           setStatus({ ok: true, msg: `Removed ${apps[cursor].id}` });
           await load();
         } catch (e) {
-          setStatus({ ok: false, msg: e.message });
+          fail(e);
         }
         setMode(MODES.LIST);
         setWorking(false);
@@ -121,7 +121,7 @@ export default function Apps({ focused, currentDevice, platform }) {
   return (
     <Box flexDirection="column" padding={1} gap={1}>
       <Text bold color={meta.color}>
-        {ICONS.apps}  App Manager  <Text color="gray">[{device}]</Text>
+        {ICONS.apps}  App Manager  <Text color="gray">[{deviceLabelOf(currentDevice)}]</Text>
       </Text>
 
       {status && (
@@ -140,7 +140,7 @@ export default function Apps({ focused, currentDevice, platform }) {
           <Text bold color="gray">{'Package / App ID'.padEnd(40)}</Text>
           <Text bold color="gray">Version</Text>
         </Box>
-        {apps.length === 0 && <Text color="gray">  No apps installed on {device}</Text>}
+        {apps.length === 0 && <Text color="gray">  No apps installed on {deviceLabelOf(currentDevice)}</Text>}
         {apps.map((app, i) => {
           const run = isRunning(app.id);
           return (
@@ -151,7 +151,7 @@ export default function Apps({ focused, currentDevice, platform }) {
               >
                 {focused && i === cursor ? '▶ ' : '  '}
                 <Text color={run ? 'green' : 'gray'}>
-                  {run ? `${ICONS.running} RUN ` : `${ICONS.stopped} STOP`}
+                  {!canTrackRunning ? '    -   ' : run ? `${ICONS.running} RUN ` : `${ICONS.stopped} STOP`}
                 </Text>
                 {'  '}
                 {app.id.padEnd(38)}
@@ -171,7 +171,7 @@ export default function Apps({ focused, currentDevice, platform }) {
         </Box>
       )}
 
-      <Text dimColor>↑↓ navigate  ⏎/[l] Launch/Stop  [d] Remove  [r] Refresh</Text>
+      <Text dimColor>↑↓ navigate  ⏎/[l] {canTrackRunning ? 'Launch/Stop' : 'Launch'}  [d] Remove  [r] Refresh</Text>
     </Box>
   );
 }

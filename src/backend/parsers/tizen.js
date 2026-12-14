@@ -21,26 +21,36 @@ export function parseSdbDevices(output) {
 }
 
 export function parseTizenTemplates(output) {
-  return output
+  return String(output ?? '')
     .split('\n')
-    .filter(l => l.trim() && /^\d+\./.test(l.trim()))
-    .map(l => {
-      const match = l.trim().match(/^\d+\.\s+(\S+)\s*(.*)/);
-      return match ? { name: match[1], description: match[2].trim() } : null;
+    .map(line => line.trim().match(/^(?:\d+\.\s+)?([A-Za-z][\w-]*)(?:\s{2,}(.*))?$/))
+    .filter(Boolean)
+    .map(match => ({ name: match[1], description: (match[2] ?? '').trim() }));
+}
+
+function fieldOf(line, field) {
+  const match = line.match(new RegExp(`${field}\\s*(?:\\[([^\\]]*)\\]|:\\s*(\\S+))`));
+  return match ? (match[1] ?? match[2]).trim() : '';
+}
+
+export function parseTizenApps(output) {
+  return String(output ?? '')
+    .split('\n')
+    .filter(line => line.includes('pkgid'))
+    .map(line => {
+      const id = fieldOf(line, 'pkgid');
+      const name = fieldOf(line, 'name');
+      return id ? { id, name, version: fieldOf(line, 'version'), appId: name ? `${id}.${name}` : id } : null;
     })
     .filter(Boolean);
 }
 
-export function parseTizenApps(output) {
-  return output
+export function parseEmulatorNames(output) {
+  return String(output ?? '')
     .split('\n')
-    .filter(l => l.includes('pkgid'))
-    .map(l => {
-      const idMatch  = l.match(/pkgid\s*:\s*(\S+)/);
-      const verMatch = l.match(/version\s*:\s*(\S+)/);
-      return idMatch ? { id: idMatch[1], version: verMatch?.[1] || '' } : null;
-    })
-    .filter(Boolean);
+    .map(line => line.trim())
+    .filter(line => /^[\w.-]+$/.test(line))
+    .map(name => ({ name, type: '', api: '' }));
 }
 
 export function parseWgtFilename(output, outDir) {

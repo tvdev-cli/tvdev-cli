@@ -68,3 +68,11 @@ export function parseLogcat(line) {
     msg:   match[4],
   };
 }
+
+export function parseEmulatorList(output) {
+  return String(output ?? '')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(line => /^[\w.-]+$/.test(line))
+    .map(name => ({ name, type: '', api: '' }));
+}

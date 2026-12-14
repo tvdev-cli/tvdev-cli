@@ -90,9 +90,32 @@ export function buildGradleArgs({ task = 'assembleDebug', projectDir }) {
 }
 
 export function buildAvdListArgs() {
-  return ['list', 'avd'];
+  return ['-list-avds'];
 }
 
-export function buildEmulatorArgs({ avdName }) {
-  return ['-avd', avdName];
+export function buildEmulatorArgs({ name }) {
+  return ['-avd', name];
+}
+
+export function buildAdbMonkeyLaunchArgs({ packageName, serial, category }) {
+  const args = [];
+  if (serial) args.push('-s', serial);
+  args.push('shell', 'monkey', '-p', packageName);
+  if (category) args.push('-c', category);
+  args.push('1');
+  return args;
+}
+
+export function buildAdbProcessListArgs({ serial }) {
+  const args = [];
+  if (serial) args.push('-s', serial);
+  args.push('shell', 'ps -A -o NAME 2>/dev/null || ps');
+  return args;
+}
+
+export function buildAdbKeyEventArgs({ keycode, serial }) {
+  const args = [];
+  if (serial) args.push('-s', serial);
+  args.push('shell', 'input', 'keyevent', keycode);
+  return args;
 }

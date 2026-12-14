@@ -1,30 +1,28 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { execaMock, resolveExeca, lastExecaCall } from '../unit/utils/execaMock.js';
+import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { execaMock, resolveExeca, lastExecaCall, fakeDetachedProcess } from '../unit/utils/execaMock.js';
 import * as webos from '../../src/utils/webos.js';
 import * as tizen from '../../src/utils/tizen.js';
 import * as amazon from '../../src/utils/amazon.js';
 import * as android from '../../src/utils/android.js';
+import { deviceIdOf, networkAddressOf } from '../../src/platforms/device.js';
+import { resolveDeployAppId, parseTizenApplicationId } from '../../src/platforms/appId.js';
 
 vi.mock('execa', () => ({ execa: vi.fn() }));
 
 beforeEach(() => execaMock.mockReset());
 
-const SCREEN_DEVICE_EXPRESSION = 'currentDevice?.name ?? currentDevice?.serial';
 const DEVICE_SCOPED_SCREENS = ['Apps.js', 'Deploy.js', 'Logs.js', 'Transfer.js', 'Shell.js', 'InputSim.js', 'Inspector.js'];
-const DEPLOY_APP_ID_EXPRESSION = "pkgFile.replace(/.*\\//, '').replace(/[_\\.].*/, '')";
+const ADB_OUTPUT = 'List of devices attached\n192.168.0.20:5555 device product:mantis model:AFTMM device:mantis';
+const SDB_OUTPUT = 'List of devices attached\n192.168.0.5:26101     device     QE55Q80A';
+const workDir = mkdtempSync(join(tmpdir(), 'tvdev-flows-'));
+
+afterAll(() => rmSync(workDir, { recursive: true, force: true }));
 
 function screenSource(file) {
   return readFileSync(resolve('src/screens', file), 'utf8');
-}
-
-function resolveScreenDeviceId(currentDevice) {
-  return currentDevice?.name ?? currentDevice?.serial;
-}
-
-function guessDeployAppId(pkgFile) {
-  return pkgFile.replace(/.*\//, '').replace(/[_\.].*/, '');
 }
 
 async function selectFirstDevice(utils, stdout) {
@@ -33,74 +31,66 @@ async function selectFirstDevice(utils, stdout) {
   return device;
 }
 
-function pending(title, reason, fn) {
-  it.skip(`${title} [pending: ${reason}]`, fn);
-}
-
-describe('screen sources still use the expressions these flows reproduce', () => {
+describe('screens resolve the device through deviceIdOf', () => {
   for (const file of DEVICE_SCOPED_SCREENS) {
-    it(`${file} resolves the device as "${SCREEN_DEVICE_EXPRESSION}"`, () => {
-      expect(screenSource(file)).toContain(SCREEN_DEVICE_EXPRESSION);
+    it(`${file} uses deviceIdOf and never prefers the display name`, () => {
+      const source = screenSource(file);
+      expect(source).toContain('deviceIdOf(currentDevice)');
+      expect(source).not.toContain('currentDevice?.name ?? currentDevice?.serial');
     });
   }
-
-  it('Deploy.js guesses the app id from the package file name', () => {
-    expect(screenSource('Deploy.js')).toContain(DEPLOY_APP_ID_EXPRESSION);
-  });
-
-  it('Emulator.js launches with { name } for every platform', () => {
-    expect(screenSource('Emulator.js')).toContain('utils.launchEmulator({ name: avds[cursor].name })');
-  });
-
-  it('InputSim.js calls sendInput with the key only', () => {
-    expect(screenSource('InputSim.js')).toContain('await sendInput(tvKey)');
-  });
 });
 
 describe('webOS flows', () => {
   it('Apps/Logs/Transfer/Shell address the device by its ares name', async () => {
-    resolveExeca({ stdout: JSON.stringify([{ name: 'livingroom', default: true }]) });
-    const [device] = await webos.listDevices();
-    const deviceId = resolveScreenDeviceId(device);
+    const device = await selectFirstDevice(webos, 'name deviceinfo connection profile\nlivingroom (default)  prisoner@10.0.0.2:9922  ssh  tv');
     resolveExeca();
-    await webos.listInstalledApps(deviceId);
+    await webos.listInstalledApps(deviceIdOf(device));
     expect(lastExecaCall().args).toEqual(['--list', '-d', 'livingroom']);
   });
 
-  pending(
-    'Deploy launches the installed app by its real id',
-    'Deploy.js:83 cuts the ipk name at the first "." or "_", so com.example.app_1.0.0_all.ipk launches "com"',
-    () => {
-      expect(guessDeployAppId('./dist/com.example.app_1.0.0_all.ipk')).toBe('com.example.app');
-    },
-  );
+  it('Deploy launches the installed app by the id in appinfo.json', async () => {
+    const appDir = join(workDir, 'webapp');
+    mkdirSync(appDir, { recursive: true });
+    writeFileSync(join(appDir, 'appinfo.json'), JSON.stringify({ id: 'com.example.app', version: '1.0.0' }));
+    await expect(resolveDeployAppId({ platform: 'webos', sourcePath: appDir })).resolves.toBe('com.example.app');
+  });
+
+  it('Deploy reports a missing appinfo.json instead of guessing', async () => {
+    await expect(resolveDeployAppId({ platform: 'webos', sourcePath: join(workDir, 'missing') })).rejects.toThrow();
+  });
 });
 
 describe('Tizen flows', () => {
-  const SDB_OUTPUT = 'List of devices attached\n192.168.0.5:26101     device     QE55Q80A';
-
-  it('Deploy installs with tizen -t <target name>, which accepts the sdb device name', async () => {
+  it('Apps/Logs/Transfer/Shell pass the sdb serial to sdb -s', async () => {
     const device = await selectFirstDevice(tizen, SDB_OUTPUT);
     resolveExeca();
-    await tizen.installApp({ wgtPath: 'MyApp.wgt', serial: resolveScreenDeviceId(device) });
-    expect(lastExecaCall().args).toEqual(['install', '-t', 'QE55Q80A', '-n', 'MyApp.wgt']);
+    await tizen.listInstalledApps(deviceIdOf(device));
+    expect(lastExecaCall().args.slice(0, 2)).toEqual(['-s', '192.168.0.5:26101']);
   });
 
-  pending(
-    'Apps/Logs/Transfer/Shell pass the sdb serial to sdb -s',
-    'screens send device.name (QE55Q80A) to sdb -s, which only accepts the serial (192.168.0.5:26101)',
-    async () => {
-      const device = await selectFirstDevice(tizen, SDB_OUTPUT);
-      resolveExeca();
-      await tizen.listInstalledApps(resolveScreenDeviceId(device));
-      expect(lastExecaCall().args.slice(0, 2)).toEqual(['-s', '192.168.0.5:26101']);
-    },
-  );
+  it('Deploy installs with tizen -s <serial>', async () => {
+    const device = await selectFirstDevice(tizen, SDB_OUTPUT);
+    resolveExeca();
+    await tizen.installApp({ wgtPath: '/w/.buildResult/MyApp.wgt', serial: deviceIdOf(device) });
+    expect(lastExecaCall().args).toEqual(['install', '-n', 'MyApp.wgt', '-s', '192.168.0.5:26101', '--', '/w/.buildResult']);
+  });
+
+  it('Deploy launches the application id from config.xml', () => {
+    const configXml = '<widget><tizen:application id="0ifISz74ep.BasicProject" package="0ifISz74ep" required_version="6.0"/></widget>';
+    expect(parseTizenApplicationId(configXml)).toBe('0ifISz74ep.BasicProject');
+  });
+
+  it('Emulator lists and launches through em-cli', async () => {
+    resolveExeca({ stdout: 'tv-6.0\n' });
+    const [emulator] = await tizen.listEmulators();
+    execaMock.mockReturnValueOnce(fakeDetachedProcess());
+    await tizen.launchEmulator({ name: emulator.name });
+    expect(lastExecaCall()).toMatchObject({ file: 'em-cli', args: ['launch', '-n', 'tv-6.0'] });
+  });
 });
 
 describe('ADB flows (Fire TV and Android TV)', () => {
-  const ADB_OUTPUT = 'List of devices attached\n192.168.0.20:5555 device product:mantis model:AFTMM device:mantis';
-
   for (const [platform, utils] of Object.entries({ amazon, android })) {
     it(`${platform}: Devices connects by host:port`, async () => {
       resolveExeca({ stdout: 'connected' });
@@ -108,35 +98,35 @@ describe('ADB flows (Fire TV and Android TV)', () => {
       expect(lastExecaCall().args).toEqual(['connect', '192.168.0.20:5555']);
     });
 
-    pending(
-      `${platform}: Apps/Deploy/Logs/Transfer/Shell pass the adb serial to -s`,
-      'parseAdbDevices sets name to the model (AFTMM) and screens prefer name over serial, so adb -s AFTMM fails with "device not found"',
-      async () => {
-        const device = await selectFirstDevice(utils, ADB_OUTPUT);
-        resolveExeca();
-        await utils.installApp({ apkPath: 'app.apk', serial: resolveScreenDeviceId(device) });
-        expect(lastExecaCall().args.slice(0, 2)).toEqual(['-s', '192.168.0.20:5555']);
-      },
-    );
+    it(`${platform}: Apps/Deploy/Logs/Transfer/Shell pass the adb serial to -s`, async () => {
+      const device = await selectFirstDevice(utils, ADB_OUTPUT);
+      resolveExeca();
+      await utils.installApp({ apkPath: 'app.apk', serial: deviceIdOf(device) });
+      expect(lastExecaCall().args.slice(0, 2)).toEqual(['-s', '192.168.0.20:5555']);
+    });
+
+    it(`${platform}: Devices only disconnects network devices`, async () => {
+      const device = await selectFirstDevice(utils, ADB_OUTPUT);
+      expect(networkAddressOf(device)).toEqual({ host: '192.168.0.20', port: 5555 });
+      expect(networkAddressOf({ serial: 'R58M12ABC' })).toBeNull();
+    });
   }
 
-  pending(
-    'android: Emulator launches the selected AVD',
-    'Emulator.js:50 passes { name } but buildEmulatorArgs reads { avdName }, so it runs "emulator -avd undefined"',
-    async () => {
-      execaMock.mockReturnValueOnce(Promise.resolve({ stdout: '' }));
-      await android.launchEmulator({ name: 'TV_API_34' });
-      expect(lastExecaCall().args).toEqual(['-avd', 'TV_API_34']);
-    },
-  );
+  it('Deploy launches the package name typed in the form', async () => {
+    await expect(resolveDeployAppId({ platform: 'android', sourcePath: 'app.apk', packageName: ' com.example.tv ' })).resolves.toBe('com.example.tv');
+    await expect(resolveDeployAppId({ platform: 'amazon', sourcePath: 'app.apk', packageName: '' })).resolves.toBeNull();
+  });
 
-  pending(
-    'amazon: Input Simulator sends the key to the selected device',
-    'utils/amazon.js:89 runs inputd-cli on the host and never receives the device serial',
-    async () => {
-      resolveExeca();
-      await amazon.sendInput('KEY_HOME');
-      expect(lastExecaCall().file).toBe('adb');
-    },
-  );
+  it('android: Emulator launches the selected AVD', async () => {
+    execaMock.mockReturnValueOnce(fakeDetachedProcess());
+    await android.launchEmulator({ name: 'TV_API_34' });
+    expect(lastExecaCall().args).toEqual(['-avd', 'TV_API_34']);
+  });
+
+  it('amazon: Input Simulator sends the key to the selected device', async () => {
+    const device = await selectFirstDevice(amazon, ADB_OUTPUT);
+    resolveExeca();
+    await amazon.sendInput({ key: 'KEY_HOME', serial: deviceIdOf(device) });
+    expect(lastExecaCall()).toMatchObject({ file: 'adb', args: ['-s', '192.168.0.20:5555', 'shell', 'input', 'keyevent', 'KEYCODE_HOME'] });
+  });
 });

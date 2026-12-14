@@ -4,8 +4,8 @@ export const PLATFORM_IDS = ['webos', 'tizen', 'amazon', 'android'];
 
 export const PLATFORM_META = {
   webos:   { label: 'LG webOS',        color: '#00C3E3', icon: '⬡',  hint: 'ares-cli' },
-  tizen:   { label: 'Samsung Tizen',   color: '#4C7BF4', icon: '◈',  hint: 'tizen + sdb' },
-  amazon:  { label: 'Amazon Fire TV',  color: '#FF9900', icon: '◆',  hint: 'adb + inputd-cli' },
+  tizen:   { label: 'Samsung Tizen',   color: '#4C7BF4', icon: '◈',  hint: 'tizen + sdb + em-cli' },
+  amazon:  { label: 'Amazon Fire TV',  color: '#FF9900', icon: '◆',  hint: 'adb' },
   android: { label: 'Android TV',      color: '#3DDC84', icon: '◉',  hint: 'adb + gradle' },
 };
 
@@ -83,6 +83,7 @@ export const NAV_ITEMS = {
     { id: 'dashboard', label: 'Dashboard',       icon: ICONS.dashboard },
     { id: 'devices',   label: 'Devices',          icon: ICONS.device    },
     { id: 'generate',  label: 'Generate App',     icon: ICONS.generate  },
+    { id: 'build',     label: 'Build',            icon: ICONS.build     },
     { id: 'deploy',    label: 'Package & Deploy', icon: ICONS.package   },
     { id: 'apps',      label: 'App Manager',      icon: ICONS.apps      },
     { id: 'logs',      label: 'Log Viewer',        icon: ICONS.logs      },

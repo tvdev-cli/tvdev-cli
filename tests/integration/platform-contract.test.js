@@ -106,7 +106,7 @@ describe('platform contract: every call a visible screen makes exists on the pla
   }
 });
 
-describe('platform contract: known gaps are still real', () => {
+describe.runIf(KNOWN_CONTRACT_GAPS.length > 0)('platform contract: known gaps are still real', () => {
   for (const gap of KNOWN_CONTRACT_GAPS) {
     it(`${gap.platform}/${gap.screen} still lacks ${gap.call}() (remove the gap entry once it is fixed)`, () => {
       expect(PLATFORM_SCREENS[gap.platform]).toContain(gap.screen);
