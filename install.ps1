@@ -45,10 +45,25 @@ function Invoke-GhApi {
 
 function Compare-Semver {
   param([string]$A, [string]$B)
-  # returns $true if A >= B (strip pre-release suffix)
-  $av = [Version](($A -split '-')[0] -replace '^v','')
-  $bv = [Version](($B -split '-')[0] -replace '^v','')
-  return $av -ge $bv
+  $aCore, $aPre = ((($A -replace '^v','') -split '\+')[0]) -split '-', 2
+  $bCore, $bPre = ((($B -replace '^v','') -split '\+')[0]) -split '-', 2
+  $coreOrder = ([Version]$aCore).CompareTo([Version]$bCore)
+  if ($coreOrder -ne 0) { return $coreOrder -gt 0 }
+  if (-not $aPre) { return $true }
+  if (-not $bPre) { return $false }
+  $aIds = @($aPre -split '\.')
+  $bIds = @($bPre -split '\.')
+  for ($i = 0; $i -lt $bIds.Count; $i++) {
+    if ($i -ge $aIds.Count) { return $false }
+    if ($aIds[$i] -ceq $bIds[$i]) { continue }
+    $aIsNumber = $aIds[$i] -match '^\d+$'
+    $bIsNumber = $bIds[$i] -match '^\d+$'
+    if ($aIsNumber -and $bIsNumber) { return [int64]$aIds[$i] -gt [int64]$bIds[$i] }
+    if ($aIsNumber) { return $false }
+    if ($bIsNumber) { return $true }
+    return [string]::CompareOrdinal($aIds[$i], $bIds[$i]) -gt 0
+  }
+  return $true
 }
 
 function Add-ToUserPath {
