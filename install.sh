@@ -48,11 +48,48 @@ info()  { echo -e "  ${INDIGO}●${RESET}  $*"; }
 warn()  { echo -e "  ${YELLOW}⚠${RESET}  $*"; }
 fail()  { echo -e "\n  ${RED}✗  $*${RESET}\n"; exit 1; }
 
+prerelease_gte() {
+  local -a a_ids b_ids
+  local i x y
+  IFS=. read -r -a a_ids <<< "$1"
+  IFS=. read -r -a b_ids <<< "$2"
+  for ((i = 0; i < ${#b_ids[@]}; i++)); do
+    [ "$i" -ge "${#a_ids[@]}" ] && return 1
+    x=${a_ids[i]}
+    y=${b_ids[i]}
+    [ "$x" = "$y" ] && continue
+    if [[ $x =~ ^[0-9]+$ && $y =~ ^[0-9]+$ ]]; then
+      [ "$((10#$x))" -gt "$((10#$y))" ]
+      return
+    fi
+    [[ $x =~ ^[0-9]+$ ]] && return 1
+    [[ $y =~ ^[0-9]+$ ]] && return 0
+    local LC_ALL=C
+    [[ $x > $y ]]
+    return
+  done
+  return 0
+}
+
 semver_gte() {
-  local a b
-  a=${1%%-*}
-  b=${2%%-*}
-  [ "$(printf '%s\n%s\n' "$a" "$b" | sort -V | head -1)" = "$b" ]
+  local a b a_core b_core a_pre b_pre
+  a=${1#v}
+  a=${a%%+*}
+  b=${2#v}
+  b=${b%%+*}
+  a_core=${a%%-*}
+  b_core=${b%%-*}
+  a_pre=${a#"$a_core"}
+  a_pre=${a_pre#-}
+  b_pre=${b#"$b_core"}
+  b_pre=${b_pre#-}
+  if [ "$a_core" != "$b_core" ]; then
+    [ "$(printf '%s\n%s\n' "$a_core" "$b_core" | sort -V | head -1)" = "$b_core" ]
+    return
+  fi
+  [ -z "$a_pre" ] && return 0
+  [ -z "$b_pre" ] && return 1
+  prerelease_gte "$a_pre" "$b_pre"
 }
 
 detect_shell_rc() {
@@ -112,7 +149,8 @@ step "Checking existing installation"
 
 INSTALLED_VER=""
 if [ -f "$VERSION_FILE" ]; then
-  INSTALLED_VER=$(cat "$VERSION_FILE" 2>/dev/null | tr -d '[:space:]v' || true)
+  INSTALLED_VER=$(cat "$VERSION_FILE" 2>/dev/null | tr -d '[:space:]' || true)
+  INSTALLED_VER=${INSTALLED_VER#v}
 fi
 
 if [ -n "$INSTALLED_VER" ] && command -v "$BIN" &>/dev/null; then
