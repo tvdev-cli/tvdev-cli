@@ -170,7 +170,7 @@ export function InstallHero() {
         </div>
 
         <p className={styles.requirement} style={{ color: 'var(--text-dim)' }}>
-          Requires Node.js ≥18 ·{' '}
+          Requires Node.js ≥20 ·{' '}
           <a
             href="https://nodejs.org"
             target="_blank"
