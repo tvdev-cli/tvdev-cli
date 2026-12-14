@@ -42755,18 +42755,33 @@ function App2() {
   ))), /* @__PURE__ */ import_react40.default.createElement(StatusBar, { sidebarFocused, platform: platform3 }));
 }
 
+// src/runtime/nodeVersion.js
+var MINIMUM_NODE_MAJOR = 18;
+function parseNodeMajor(version) {
+  const major = Number.parseInt(String(version ?? "").trim().replace(/^v/, "").split(".")[0], 10);
+  return Number.isNaN(major) ? null : major;
+}
+function evaluateNodeVersion(version, minimumMajor = MINIMUM_NODE_MAJOR) {
+  const major = parseNodeMajor(version);
+  return {
+    major,
+    supported: major !== null && major >= minimumMajor,
+    isLts: major !== null && major % 2 === 0
+  };
+}
+
 // src/index.js
-var nodeMajor = parseInt(process.versions.node.split(".")[0], 10);
-if (nodeMajor < 18) {
+var nodeVersion = evaluateNodeVersion(process.versions.node);
+if (!nodeVersion.supported) {
   process.stderr.write(`
-  [tvdev] Node.js ${process.versions.node} is not supported. Upgrade to Node 18 LTS or newer.
+  [tvdev] Node.js ${process.versions.node} is not supported. Upgrade to Node ${MINIMUM_NODE_MAJOR} LTS or newer.
 
 `);
   process.exit(1);
 }
-if (nodeMajor % 2 !== 0) {
+if (!nodeVersion.isLts) {
   process.stderr.write(`
-  [tvdev] Warning: Node.js ${process.versions.node} is an odd (non-LTS) release. Some platform tools may be unstable. Recommended: Node 18, 20, or 22 LTS.
+  [tvdev] Warning: Node.js ${process.versions.node} is an odd (non-LTS) release. Some platform tools may be unstable. Recommended: Node 20, 22 or 24 LTS.
 
 `);
 }

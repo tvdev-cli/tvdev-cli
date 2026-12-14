@@ -10,16 +10,17 @@
     "node": ">=18.0.0"
   },
   "scripts": {
-    "build": "mkdir -p dist && esbuild src/index.js --bundle --alias:react-devtools-core=./scripts/devtools-stub.js --platform=node --format=esm --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=dist/_bundle.mjs --loader:.js=jsx && printf '#!/usr/bin/env node\\n' | cat - dist/_bundle.mjs > dist/cli.mjs && chmod +x dist/cli.mjs && rm dist/_bundle.mjs",
+    "build": "node scripts/check-node.mjs && mkdir -p dist && esbuild src/index.js --bundle --alias:react-devtools-core=./scripts/devtools-stub.js --platform=node --format=esm --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=dist/_bundle.mjs --loader:.js=jsx && printf '#!/usr/bin/env node\\n' | cat - dist/_bundle.mjs > dist/cli.mjs && chmod +x dist/cli.mjs && rm dist/_bundle.mjs",
     "start": "npm run build && node dist/cli.mjs",
     "dev": "npm run build && node dist/cli.mjs",
     "prepare": "npm run build",
-    "test": "vitest run",
-    "test:unit": "vitest run tests/unit",
-    "test:integration": "vitest run tests/integration",
-    "test:e2e": "vitest run tests/e2e",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test": "node scripts/check-node.mjs && vitest run",
+    "test:unit": "node scripts/check-node.mjs && vitest run tests/unit",
+    "test:integration": "node scripts/check-node.mjs && vitest run tests/integration",
+    "test:e2e": "node scripts/check-node.mjs && vitest run tests/e2e",
+    "test:watch": "node scripts/check-node.mjs && vitest",
+    "test:coverage": "node scripts/check-node.mjs && vitest run --coverage",
+    "check:node": "node scripts/check-node.mjs"
   },
   "keywords": [
     "webos",
