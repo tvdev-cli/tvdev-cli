@@ -1,7 +1,13 @@
 export const MINIMUM_NODE_MAJOR = 18;
 
 export function parseNodeMajor(version) {
-  const major = Number.parseInt(String(version ?? '').trim().replace(/^v/, '').split('.')[0], 10);
+  const major = Number.parseInt(
+    String(version ?? '')
+      .trim()
+      .replace(/^v/, '')
+      .split('.')[0],
+    10,
+  );
   return Number.isNaN(major) ? null : major;
 }
 

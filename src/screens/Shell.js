@@ -15,14 +15,14 @@ export function visibleEntryCount(rows) {
 }
 
 export default function Shell({ focused, currentDevice, platform }) {
-  const [input,   setInput]   = useState('');
+  const [input, setInput] = useState('');
   const [history, setHistory] = useState([]);
   const [cmdHist, setCmdHist] = useState([]);
   const [histIdx, setHistIdx] = useState(-1);
   const [working, setWorking] = useState(false);
 
-  const meta   = PLATFORM_META[platform];
-  const utils  = PLATFORM_UTILS[platform];
+  const meta = PLATFORM_META[platform];
+  const utils = PLATFORM_UTILS[platform];
   const device = deviceIdOf(currentDevice);
 
   async function execute(cmd) {
@@ -35,9 +35,7 @@ export default function Shell({ focused, currentDevice, platform }) {
     setWorking(true);
 
     try {
-      const opts = platform === 'webos'
-        ? { command: cmd, device }
-        : { command: cmd, serial: device };
+      const opts = platform === 'webos' ? { command: cmd, device } : { command: cmd, serial: device };
       const out = await utils.runShellCommand(opts);
       setHistory(h => {
         const copy = [...h];
@@ -54,25 +52,36 @@ export default function Shell({ focused, currentDevice, platform }) {
     setWorking(false);
   }
 
-  useInput((inp, key) => {
-    if (!focused) return;
-    if (key.upArrow && cmdHist.length > 0) {
-      const next = Math.min(histIdx + 1, cmdHist.length - 1);
-      setHistIdx(next);
-      setInput(cmdHist[next]);
-    }
-    if (key.downArrow) {
-      const next = histIdx - 1;
-      if (next < 0) { setHistIdx(-1); setInput(''); }
-      else          { setHistIdx(next); setInput(cmdHist[next]); }
-    }
-    if (inp === 'l' && key.ctrl) setHistory([]);
-  }, { isActive: focused });
+  useInput(
+    (inp, key) => {
+      if (!focused) return;
+      if (key.upArrow && cmdHist.length > 0) {
+        const next = Math.min(histIdx + 1, cmdHist.length - 1);
+        setHistIdx(next);
+        setInput(cmdHist[next]);
+      }
+      if (key.downArrow) {
+        const next = histIdx - 1;
+        if (next < 0) {
+          setHistIdx(-1);
+          setInput('');
+        } else {
+          setHistIdx(next);
+          setInput(cmdHist[next]);
+        }
+      }
+      if (inp === 'l' && key.ctrl) setHistory([]);
+    },
+    { isActive: focused },
+  );
 
   if (!device) {
     return (
       <Box flexDirection="column" padding={2}>
-        <Text color="yellow">{ICONS.warn}  No device selected.</Text>
+        <Text color="yellow">
+          {ICONS.warn}
+          {'  No device selected.'}
+        </Text>
       </Box>
     );
   }
@@ -81,7 +90,11 @@ export default function Shell({ focused, currentDevice, platform }) {
 
   return (
     <Box flexDirection="column" padding={1} gap={1}>
-      <Text bold color={meta.color}>{ICONS.shell}  Shell  <Text color="gray">[{deviceLabelOf(currentDevice)}]</Text></Text>
+      <Text bold color={meta.color}>
+        {ICONS.shell}
+        {'  Shell  '}
+        <Text color="gray">[{deviceLabelOf(currentDevice)}]</Text>
+      </Text>
 
       <Box
         flexDirection="column"
@@ -91,15 +104,25 @@ export default function Shell({ focused, currentDevice, platform }) {
         height={visibleEntryCount(process.stdout.rows)}
       >
         {history.length === 0 && (
-          <Text color="gray">  Type a command below and press Enter to run it on the device.</Text>
+          <Text color="gray">{'  Type a command below and press Enter to run it on the device.'}</Text>
         )}
         {visible.map((entry, i) => (
           <Box key={i} flexDirection="column">
             <Text color={meta.color}>
               <Text dimColor>[{entry.ts}] </Text>$ {entry.cmd}
             </Text>
-            {entry.output != null && <Text color="white" wrap="wrap">{entry.output}</Text>}
-            {entry.error  != null && <Text color="red">{ICONS.cross}  {entry.error}</Text>}
+            {entry.output != null && (
+              <Text color="white" wrap="wrap">
+                {entry.output}
+              </Text>
+            )}
+            {entry.error != null && (
+              <Text color="red">
+                {ICONS.cross}
+                {'  '}
+                {entry.error}
+              </Text>
+            )}
           </Box>
         ))}
         {working && <Loader label="Running..." color={meta.color} />}
@@ -116,7 +139,7 @@ export default function Shell({ focused, currentDevice, platform }) {
         />
       </Box>
 
-      <Text dimColor>↑↓ command history  Ctrl+L clear output  Esc back</Text>
+      <Text dimColor>{'↑↓ command history  Ctrl+L clear output  Esc back'}</Text>
     </Box>
   );
 }

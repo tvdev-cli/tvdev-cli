@@ -10,7 +10,7 @@ const { major, supported } = evaluateNodeVersion(current, MINIMUM_NODE_MAJOR);
 if (!supported) {
   process.stderr.write(
     `\n  [tvdev] Node.js ${current} cannot build or test this project (minimum: ${MINIMUM_NODE_MAJOR}).\n` +
-    `  Run "nvm use" in the repository root to switch to Node ${pinnedMajor} from .nvmrc.\n\n`,
+      `  Run "nvm use" in the repository root to switch to Node ${pinnedMajor} from .nvmrc.\n\n`,
   );
   process.exit(1);
 }

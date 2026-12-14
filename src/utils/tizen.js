@@ -71,7 +71,9 @@ export async function buildApp(opts) {
 
 export async function packageApp({ projectDir, cert }) {
   const buildResultDir = `${projectDir}/${BUILD_RESULT_DIR}`;
-  const { stdout } = await execa('tizen', buildTizenPackageArgs({ projectDir: buildResultDir, cert }), { timeout: 60000 });
+  const { stdout } = await execa('tizen', buildTizenPackageArgs({ projectDir: buildResultDir, cert }), {
+    timeout: 60000,
+  });
   return { output: stdout, pkgFile: parseWgtFilename(stdout, buildResultDir) };
 }
 

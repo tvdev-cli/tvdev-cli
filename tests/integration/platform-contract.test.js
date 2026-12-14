@@ -39,7 +39,9 @@ function exportedFunctionNames(module) {
 }
 
 function platformCallsInSource(source) {
-  const memberCalls = [...source.matchAll(/\b(?:utils|webos|tizen|amazon|android)\.(\w+)\s*\(/g)].map(match => match[1]);
+  const memberCalls = [...source.matchAll(/\b(?:utils|webos|tizen|amazon|android)\.(\w+)\s*\(/g)].map(
+    match => match[1],
+  );
   const namedImports = [...source.matchAll(/import\s*\{([^}]+)\}\s*from\s*'\.\.\/utils\/\w+\.js'/g)]
     .flatMap(match => match[1].split(','))
     .map(name => name.trim().split(/\s+as\s+/)[0])

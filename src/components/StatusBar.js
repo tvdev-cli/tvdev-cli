@@ -3,10 +3,10 @@ import { Box, Text } from 'ink';
 import { PLATFORM_META } from '../theme.js';
 
 const SIDEBAR_HINTS = '↑↓ Navigate  ⏎ Select  p Platform  q Quit';
-const SCREEN_HINTS  = 'Esc Back  Ctrl+C Quit';
+const SCREEN_HINTS = 'Esc Back  Ctrl+C Quit';
 
 export default function StatusBar({ sidebarFocused, platform }) {
-  const meta  = platform ? PLATFORM_META[platform] : null;
+  const meta = platform ? PLATFORM_META[platform] : null;
   const hints = sidebarFocused ? SIDEBAR_HINTS : SCREEN_HINTS;
 
   return (

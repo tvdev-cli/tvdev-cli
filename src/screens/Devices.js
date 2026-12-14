@@ -8,19 +8,19 @@ import { deviceKeyOf, deviceLabelOf, networkAddressOf } from '../platforms/devic
 import { describeCommandError } from '../platforms/errors.js';
 const MODES = { LIST: 'list', ADD: 'add', CONFIRM_REMOVE: 'confirm_remove' };
 
-const WEBOS_FIELDS  = ['name', 'host', 'port', 'username', 'password'];
-const ADB_FIELDS    = ['host', 'port'];
-const TIZEN_FIELDS  = ['host', 'port'];
+const WEBOS_FIELDS = ['name', 'host', 'port', 'username', 'password'];
+const ADB_FIELDS = ['host', 'port'];
+const TIZEN_FIELDS = ['host', 'port'];
 
 function getFields(platform) {
-  if (platform === 'webos')  return WEBOS_FIELDS;
-  if (platform === 'tizen')  return TIZEN_FIELDS;
+  if (platform === 'webos') return WEBOS_FIELDS;
+  if (platform === 'tizen') return TIZEN_FIELDS;
   return ADB_FIELDS;
 }
 
 function getDefaultForm(platform) {
-  if (platform === 'webos')  return { name: '', host: '', port: '22', username: 'root', password: '' };
-  if (platform === 'tizen')  return { host: '', port: '26101' };
+  if (platform === 'webos') return { name: '', host: '', port: '22', username: 'root', password: '' };
+  if (platform === 'tizen') return { host: '', port: '26101' };
   return { host: '', port: '5555' };
 }
 
@@ -29,26 +29,26 @@ function maskedValue(field, value) {
 }
 
 function getFormLabel(field, platform) {
-  if (field === 'port' && platform === 'webos')   return 'SSH Port';
-  if (field === 'port' && platform === 'tizen')   return 'SDB Port';
-  if (field === 'port')                            return 'ADB Port';
+  if (field === 'port' && platform === 'webos') return 'SSH Port';
+  if (field === 'port' && platform === 'tizen') return 'SDB Port';
+  if (field === 'port') return 'ADB Port';
   return field.charAt(0).toUpperCase() + field.slice(1);
 }
 
 export default function Devices({ focused, platform, onDeviceChange }) {
-  const [devices, setDevices]   = useState([]);
-  const [loading, setLoading]   = useState(true);
-  const [mode,    setMode]      = useState(MODES.LIST);
-  const [cursor,  setCursor]    = useState(0);
-  const [status,  setStatus]    = useState(null);
-  const [working, setWorking]   = useState(false);
+  const [devices, setDevices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [mode, setMode] = useState(MODES.LIST);
+  const [cursor, setCursor] = useState(0);
+  const [status, setStatus] = useState(null);
+  const [working, setWorking] = useState(false);
 
-  const meta   = PLATFORM_META[platform];
-  const utils  = PLATFORM_UTILS[platform];
-  const fail   = (e) => setStatus({ ok: false, msg: describeCommandError(e, platform) });
+  const meta = PLATFORM_META[platform];
+  const utils = PLATFORM_UTILS[platform];
+  const fail = e => setStatus({ ok: false, msg: describeCommandError(e, platform) });
   const fields = getFields(platform);
 
-  const [form,      setForm]      = useState(getDefaultForm(platform));
+  const [form, setForm] = useState(getDefaultForm(platform));
   const [formField, setFormField] = useState(0);
 
   const load = useCallback(async () => {
@@ -62,117 +62,151 @@ export default function Devices({ focused, platform, onDeviceChange }) {
     setLoading(false);
   }, [platform]);
 
-  useEffect(() => { load(); }, [platform]);
+  useEffect(() => {
+    load();
+  }, [platform]);
 
-  useInput(async (input, key) => {
-    if (!focused) return;
+  useInput(
+    async (input, key) => {
+      if (!focused) return;
 
-    if (mode === MODES.LIST) {
-      if (key.upArrow)   setCursor(c => Math.max(0, c - 1));
-      if (key.downArrow) setCursor(c => Math.min(devices.length - 1, c + 1));
-      if (input === 'a') { setMode(MODES.ADD); setForm(getDefaultForm(platform)); setFormField(0); }
-      if (input === 'd' && devices[cursor]) setMode(MODES.CONFIRM_REMOVE);
-      if (input === 'r') { setStatus(null); load(); }
-
-      if (input === 's' && devices[cursor] && platform === 'webos') {
-        setWorking(true);
-        try {
-          await utils.setDefaultDevice(devices[cursor].name);
-          onDeviceChange(devices[cursor]);
-          setStatus({ ok: true, msg: `Default set to ${devices[cursor].name}` });
-          await load();
-        } catch (e) {
-          fail(e);
+      if (mode === MODES.LIST) {
+        if (key.upArrow) setCursor(c => Math.max(0, c - 1));
+        if (key.downArrow) setCursor(c => Math.min(devices.length - 1, c + 1));
+        if (input === 'a') {
+          setMode(MODES.ADD);
+          setForm(getDefaultForm(platform));
+          setFormField(0);
         }
-        setWorking(false);
-      }
+        if (input === 'd' && devices[cursor]) setMode(MODES.CONFIRM_REMOVE);
+        if (input === 'r') {
+          setStatus(null);
+          load();
+        }
 
-      if ((key.return || input === 's') && devices[cursor] && platform !== 'webos') {
-        onDeviceChange({ ...devices[cursor], default: true });
-        setStatus({ ok: true, msg: `Active device set to ${deviceLabelOf(devices[cursor])}` });
-      }
-    }
-
-    if (mode === MODES.ADD) {
-      if (key.escape) { setMode(MODES.LIST); return; }
-
-      const goBack = (key.upArrow) || (key.shift && key.tab);
-      const goNext = !goBack && (key.tab || (key.return && formField < fields.length - 1));
-      const submit = !goBack && key.return && formField === fields.length - 1;
-
-      if (goBack) {
-        setFormField(f => Math.max(0, f - 1));
-        return;
-      }
-      if (goNext) {
-        setFormField(f => Math.min(fields.length - 1, f + 1));
-        return;
-      }
-      if (submit) {
-        const missingName = platform === 'webos' && !form.name.trim();
-        const missingHost = !form.host.trim();
-        if (missingName) { setStatus({ ok: false, msg: 'Name is required' }); return; }
-        if (missingHost)  { setStatus({ ok: false, msg: 'Host is required' }); return; }
-
-        setWorking(true);
-        try {
-          if (platform === 'webos') {
-            await utils.addDevice(form);
-            setStatus({ ok: true, msg: `Device '${form.name}' added` });
-          } else {
-            const out = await utils.connectDevice({ host: form.host, port: parseInt(form.port) || undefined });
-            setStatus({ ok: true, msg: out || `Connected to ${form.host}:${form.port}` });
+        if (input === 's' && devices[cursor] && platform === 'webos') {
+          setWorking(true);
+          try {
+            await utils.setDefaultDevice(devices[cursor].name);
+            onDeviceChange(devices[cursor]);
+            setStatus({ ok: true, msg: `Default set to ${devices[cursor].name}` });
+            await load();
+          } catch (e) {
+            fail(e);
           }
-          await load();
+          setWorking(false);
+        }
+
+        if ((key.return || input === 's') && devices[cursor] && platform !== 'webos') {
+          onDeviceChange({ ...devices[cursor], default: true });
+          setStatus({ ok: true, msg: `Active device set to ${deviceLabelOf(devices[cursor])}` });
+        }
+      }
+
+      if (mode === MODES.ADD) {
+        if (key.escape) {
           setMode(MODES.LIST);
-        } catch (e) {
-          fail(e);
+          return;
         }
-        setWorking(false);
-      }
-    }
 
-    if (mode === MODES.CONFIRM_REMOVE) {
-      if (input === 'y') {
-        setWorking(true);
-        try {
-          if (platform === 'webos') {
-            await utils.removeDevice(devices[cursor].name);
-            setStatus({ ok: true, msg: `Removed ${deviceLabelOf(devices[cursor])}` });
-          } else {
-            const address = networkAddressOf(devices[cursor]);
-            if (address) {
-              await utils.disconnectDevice(address);
-              setStatus({ ok: true, msg: `Disconnected ${deviceLabelOf(devices[cursor])}` });
-            } else {
-              setStatus({ ok: false, msg: `${deviceLabelOf(devices[cursor])} is attached by USB; unplug the cable to disconnect it` });
-            }
+        const goBack = key.upArrow || (key.shift && key.tab);
+        const goNext = !goBack && (key.tab || (key.return && formField < fields.length - 1));
+        const submit = !goBack && key.return && formField === fields.length - 1;
+
+        if (goBack) {
+          setFormField(f => Math.max(0, f - 1));
+          return;
+        }
+        if (goNext) {
+          setFormField(f => Math.min(fields.length - 1, f + 1));
+          return;
+        }
+        if (submit) {
+          const missingName = platform === 'webos' && !form.name.trim();
+          const missingHost = !form.host.trim();
+          if (missingName) {
+            setStatus({ ok: false, msg: 'Name is required' });
+            return;
           }
-          setCursor(0);
-          await load();
-        } catch (e) {
-          fail(e);
-        }
-        setMode(MODES.LIST);
-        setWorking(false);
-      }
-      if (input === 'n' || key.escape) setMode(MODES.LIST);
-    }
-  }, { isActive: focused });
+          if (missingHost) {
+            setStatus({ ok: false, msg: 'Host is required' });
+            return;
+          }
 
-  if (loading) return <Box padding={2}><Loader label="Loading devices..." color={meta.color} /></Box>;
+          setWorking(true);
+          try {
+            if (platform === 'webos') {
+              await utils.addDevice(form);
+              setStatus({ ok: true, msg: `Device '${form.name}' added` });
+            } else {
+              const out = await utils.connectDevice({ host: form.host, port: parseInt(form.port) || undefined });
+              setStatus({ ok: true, msg: out || `Connected to ${form.host}:${form.port}` });
+            }
+            await load();
+            setMode(MODES.LIST);
+          } catch (e) {
+            fail(e);
+          }
+          setWorking(false);
+        }
+      }
+
+      if (mode === MODES.CONFIRM_REMOVE) {
+        if (input === 'y') {
+          setWorking(true);
+          try {
+            if (platform === 'webos') {
+              await utils.removeDevice(devices[cursor].name);
+              setStatus({ ok: true, msg: `Removed ${deviceLabelOf(devices[cursor])}` });
+            } else {
+              const address = networkAddressOf(devices[cursor]);
+              if (address) {
+                await utils.disconnectDevice(address);
+                setStatus({ ok: true, msg: `Disconnected ${deviceLabelOf(devices[cursor])}` });
+              } else {
+                setStatus({
+                  ok: false,
+                  msg: `${deviceLabelOf(devices[cursor])} is attached by USB; unplug the cable to disconnect it`,
+                });
+              }
+            }
+            setCursor(0);
+            await load();
+          } catch (e) {
+            fail(e);
+          }
+          setMode(MODES.LIST);
+          setWorking(false);
+        }
+        if (input === 'n' || key.escape) setMode(MODES.LIST);
+      }
+    },
+    { isActive: focused },
+  );
+
+  if (loading)
+    return (
+      <Box padding={2}>
+        <Loader label="Loading devices..." color={meta.color} />
+      </Box>
+    );
 
   const addLabel = platform === 'webos' ? 'Add Device' : 'Connect Device';
   const removeLabel = platform === 'webos' ? 'Remove' : 'Disconnect';
 
   return (
     <Box flexDirection="column" padding={1} gap={1}>
-      <Text bold color={meta.color}>{meta.icon}  Device Manager</Text>
+      <Text bold color={meta.color}>
+        {meta.icon}
+        {'  Device Manager'}
+      </Text>
 
       {status && (
         <Box borderStyle="round" borderColor={status.ok ? 'green' : 'red'} paddingX={1}>
           <Text color={status.ok ? 'green' : 'red'}>
-            {status.ok ? ICONS.check : ICONS.cross}  {status.msg}
+            {status.ok ? ICONS.check : ICONS.cross}
+            {'  '}
+            {status.msg}
           </Text>
         </Box>
       )}
@@ -187,7 +221,7 @@ export default function Devices({ focused, platform, onDeviceChange }) {
               <Text bold>{'Host'.padEnd(18)}</Text>
               <Text bold>Port</Text>
             </Box>
-            {devices.length === 0 && <Text color="gray">  No devices. Press [a] to add / connect.</Text>}
+            {devices.length === 0 && <Text color="gray">{'  No devices. Press [a] to add / connect.'}</Text>}
             {devices.map((d, i) => (
               <Box key={deviceKeyOf(d, i)}>
                 <Text
@@ -198,25 +232,29 @@ export default function Devices({ focused, platform, onDeviceChange }) {
                   {deviceLabelOf(d).padEnd(22)}
                   <Text color="gray">{'  ' + (d.host ?? '').padEnd(16)}</Text>
                   <Text color="gray">{'  ' + String(d.port ?? '')}</Text>
-                  {d.default && <Text color="green">  ★</Text>}
+                  {d.default && <Text color="green">{'  ★'}</Text>}
                 </Text>
               </Box>
             ))}
           </Box>
           <Text dimColor>
-            [a] {addLabel}  [d] {removeLabel}  {platform === 'webos' ? '[s] Set Default  ' : '[⏎] Set Active  '}[r] Refresh
+            [a] {addLabel}
+            {'  [d] '}
+            {removeLabel}
+            {'  '}
+            {platform === 'webos' ? '[s] Set Default  ' : '[⏎] Set Active  '}[r] Refresh
           </Text>
         </>
       )}
 
       {mode === MODES.ADD && (
         <Box flexDirection="column" borderStyle="round" borderColor={meta.color} paddingX={2} paddingY={1} gap={1}>
-          <Text bold color={meta.color}>{addLabel}</Text>
+          <Text bold color={meta.color}>
+            {addLabel}
+          </Text>
           {fields.map((field, i) => (
             <Box key={field}>
-              <Text color={formField === i ? meta.color : 'gray'}>
-                {getFormLabel(field, platform).padEnd(12)}
-              </Text>
+              <Text color={formField === i ? meta.color : 'gray'}>{getFormLabel(field, platform).padEnd(12)}</Text>
               {formField === i ? (
                 <TextInput
                   value={form[field] ?? ''}
@@ -231,19 +269,24 @@ export default function Devices({ focused, platform, onDeviceChange }) {
           ))}
           {platform === 'webos' && (
             <Text color="yellow" wrap="wrap">
-              {ICONS.warn}  ares-setup-device only accepts the password as a command argument, visible to other local processes while it runs. Leave it empty for TV Developer Mode (key + passphrase).
+              {ICONS.warn}
+              {
+                '  ares-setup-device only accepts the password as a command argument, visible to other local processes while it runs. Leave it empty for TV Developer Mode (key + passphrase).'
+              }
             </Text>
           )}
-          <Text dimColor>Tab/↓ next  ↑ back  Last field Enter submits  Esc cancel</Text>
+          <Text dimColor>{'Tab/↓ next  ↑ back  Last field Enter submits  Esc cancel'}</Text>
         </Box>
       )}
 
       {mode === MODES.CONFIRM_REMOVE && devices[cursor] && (
         <Box borderStyle="round" borderColor="red" paddingX={2} paddingY={1}>
           <Text color="red">{removeLabel} </Text>
-          <Text bold color="white">{deviceLabelOf(devices[cursor])}</Text>
+          <Text bold color="white">
+            {deviceLabelOf(devices[cursor])}
+          </Text>
           <Text color="red">? </Text>
-          <Text color="yellow">[y] Yes  [n] No</Text>
+          <Text color="yellow">{'[y] Yes  [n] No'}</Text>
         </Box>
       )}
     </Box>

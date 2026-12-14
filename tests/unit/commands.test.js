@@ -2,25 +2,36 @@ import { describe, it, expect } from 'vitest';
 
 // webOS
 import {
-  buildAddDeviceArgs, buildGenerateArgs, buildPackageArgs,
-  buildInstallArgs, buildShellArgs, buildLogArgs,
+  buildAddDeviceArgs,
+  buildGenerateArgs,
+  buildPackageArgs,
+  buildInstallArgs,
+  buildShellArgs,
+  buildLogArgs,
 } from '../../src/backend/commands/webos.js';
 
 // Tizen
 import {
-  buildSdbConnectArgs, buildTizenCreateArgs, buildTizenPackageArgs,
-  buildTizenInstallArgs, buildTizenRunArgs,
+  buildSdbConnectArgs,
+  buildTizenCreateArgs,
+  buildTizenPackageArgs,
+  buildTizenInstallArgs,
+  buildTizenRunArgs,
 } from '../../src/backend/commands/tizen.js';
 
 // Amazon
 import {
-  buildAdbConnectArgs, buildAdbInstallArgs, FIRE_TV_KEYCODES, FIRE_TV_KEYS,
+  buildAdbConnectArgs,
+  buildAdbInstallArgs,
+  FIRE_TV_KEYCODES,
+  FIRE_TV_KEYS,
 } from '../../src/backend/commands/amazon.js';
 
 // Android
 import {
   buildAdbConnectArgs as buildAndroidConnectArgs,
-  buildGradleArgs, buildEmulatorArgs,
+  buildGradleArgs,
+  buildEmulatorArgs,
 } from '../../src/backend/commands/android.js';
 
 // ── webOS ──────────────────────────────────────────────────────────────────

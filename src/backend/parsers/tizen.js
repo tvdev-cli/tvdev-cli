@@ -6,13 +6,13 @@ export function parseSdbDevices(output) {
       const parts = line.trim().split(/\s+/);
       const serial = parts[0] || '';
       const status = parts[1] || '';
-      const extra  = parts.slice(2).join(' ');
+      const extra = parts.slice(2).join(' ');
       const hostMatch = serial.match(/^(.+):(\d+)$/);
       return {
-        name:    extra || serial,
+        name: extra || serial,
         serial,
-        host:    hostMatch ? hostMatch[1] : serial,
-        port:    hostMatch ? hostMatch[2] : '26101',
+        host: hostMatch ? hostMatch[1] : serial,
+        port: hostMatch ? hostMatch[2] : '26101',
         status,
         default: false,
       };
@@ -59,8 +59,8 @@ export function parseWgtFilename(output, outDir) {
 }
 
 export function parseSdbLog(line) {
-  const isError   = /E\//.test(line);
+  const isError = /E\//.test(line);
   const isWarning = /W\//.test(line);
-  const isDebug   = /D\//.test(line);
+  const isDebug = /D\//.test(line);
   return { line, level: isError ? 'error' : isWarning ? 'warning' : isDebug ? 'debug' : 'info' };
 }

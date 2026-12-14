@@ -20,7 +20,8 @@ export default function Header({ currentDevice, platform }) {
     >
       <Box gap={1}>
         <Text bold color={meta?.color ?? 'white'}>
-          {meta?.icon ?? '◉'}  TV Dev Manager
+          {meta?.icon ?? '◉'}
+          {'  TV Dev Manager'}
         </Text>
         {meta && (
           <Text color={meta.color} dimColor>
@@ -30,7 +31,11 @@ export default function Header({ currentDevice, platform }) {
       </Box>
       <Box gap={2}>
         <Text color={currentDevice ? 'green' : 'gray'}>{deviceText}</Text>
-        {platform && <Text color="#818CF8" dimColor>[p] switch platform</Text>}
+        {platform && (
+          <Text color="#818CF8" dimColor>
+            [p] switch platform
+          </Text>
+        )}
       </Box>
     </Box>
   );

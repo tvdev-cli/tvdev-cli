@@ -1,7 +1,10 @@
 import { EventEmitter } from 'node:events';
 
 const OUTPUTS = [
-  [/^ares-setup-device --list/, 'name deviceinfo connection profile\nlivingroom (default)  prisoner@10.0.0.2:9922  ssh  tv'],
+  [
+    /^ares-setup-device --list/,
+    'name deviceinfo connection profile\nlivingroom (default)  prisoner@10.0.0.2:9922  ssh  tv',
+  ],
   [/^ares-install --list/, 'com.example.app\ncom.webos.app.home'],
   [/^ares-launch --running/, 'com.example.app'],
   [/^ares-generate --list/, 'basic          Web App          -  (default) basic web app for webOS TV'],
@@ -31,6 +34,9 @@ export function fakeExeca(file, args = []) {
 }
 
 export function missingToolExeca(file, args = []) {
-  const error = Object.assign(new Error(`spawn ${file} ENOENT`), { code: 'ENOENT', command: [file, ...args].join(' ') });
+  const error = Object.assign(new Error(`spawn ${file} ENOENT`), {
+    code: 'ENOENT',
+    command: [file, ...args].join(' '),
+  });
   return Promise.reject(error);
 }

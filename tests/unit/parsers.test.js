@@ -1,8 +1,21 @@
 import { describe, it, expect } from 'vitest';
-import { parseDeviceTable, parseInstalledApps, parseTemplates, parseIpkFilename } from '../../src/backend/parsers/webos.js';
+import {
+  parseDeviceTable,
+  parseInstalledApps,
+  parseTemplates,
+  parseIpkFilename,
+} from '../../src/backend/parsers/webos.js';
 import { parseSdbDevices } from '../../src/backend/parsers/tizen.js';
-import { parseAdbDevices as parseAmazonDevices, parseAdbPackages as parseAmazonPkgs } from '../../src/backend/parsers/amazon.js';
-import { parseAdbDevices, parseAdbPackages, parseGradleOutput, parseAvdList } from '../../src/backend/parsers/android.js';
+import {
+  parseAdbDevices as parseAmazonDevices,
+  parseAdbPackages as parseAmazonPkgs,
+} from '../../src/backend/parsers/amazon.js';
+import {
+  parseAdbDevices,
+  parseAdbPackages,
+  parseGradleOutput,
+  parseAvdList,
+} from '../../src/backend/parsers/android.js';
 
 // ── webOS ──────────────────────────────────────────────────────────────────
 describe('webOS parsers', () => {

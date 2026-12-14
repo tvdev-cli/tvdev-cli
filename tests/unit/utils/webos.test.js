@@ -45,7 +45,9 @@ describe('webos.listDevices', () => {
 describe('webos device management', () => {
   it('addDevice builds --add with every --info pair', async () => {
     resolveExeca({ stdout: 'added' });
-    await expect(webos.addDevice({ name: 'tv', host: '10.0.0.2', port: 9922, username: 'prisoner' })).resolves.toBe('added');
+    await expect(webos.addDevice({ name: 'tv', host: '10.0.0.2', port: 9922, username: 'prisoner' })).resolves.toBe(
+      'added',
+    );
     expect(lastExecaCall()).toEqual({
       file: 'ares-setup-device',
       args: ['--add', 'tv', '--info', 'host=10.0.0.2', '--info', 'port=9922', '--info', 'username=prisoner'],
@@ -152,7 +154,11 @@ describe('webos device I/O', () => {
     const subprocess = { pid: 1 };
     execaMock.mockReturnValueOnce(subprocess);
     expect(webos.spawnLogStream({ device: 'tv', lines: 50 })).toBe(subprocess);
-    expect(lastExecaCall()).toEqual({ file: 'ares-log', args: ['-d', 'tv', '-f', '-n', '50'], options: { timeout: 0 } });
+    expect(lastExecaCall()).toEqual({
+      file: 'ares-log',
+      args: ['-d', 'tv', '-f', '-n', '50'],
+      options: { timeout: 0 },
+    });
   });
 
   it('getDeviceInfo calls ares-device', async () => {
@@ -165,6 +171,10 @@ describe('webos device I/O', () => {
     const subprocess = { pid: 4 };
     execaMock.mockReturnValueOnce(subprocess);
     expect(webos.spawnInspector({ appId: 'com.a', device: 'tv' })).toBe(subprocess);
-    expect(lastExecaCall()).toEqual({ file: 'ares-inspect', args: ['-d', 'tv', '-a', 'com.a'], options: { timeout: 0, all: true } });
+    expect(lastExecaCall()).toEqual({
+      file: 'ares-inspect',
+      args: ['-d', 'tv', '-a', 'com.a'],
+      options: { timeout: 0, all: true },
+    });
   });
 });

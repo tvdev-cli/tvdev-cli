@@ -4,13 +4,13 @@ export function buildAddDeviceArgs({ name, host, port = 22, username = 'root', p
   return args;
 }
 
-export const buildRemoveDeviceArgs    = (name) => ['--remove', name];
-export const buildSetDefaultDeviceArgs = (name) => ['--default', name];
+export const buildRemoveDeviceArgs = name => ['--remove', name];
+export const buildSetDefaultDeviceArgs = name => ['--default', name];
 
 export function buildGenerateArgs({ template, outDir, appId, title, version = '1.0.0' }) {
   const args = ['-t', template, outDir];
-  if (appId)   args.push('-p', `id=${appId}`);
-  if (title)   args.push('-p', `title=${title}`);
+  if (appId) args.push('-p', `id=${appId}`);
+  if (title) args.push('-p', `title=${title}`);
   if (version) args.push('-p', `version=${version}`);
   return args;
 }

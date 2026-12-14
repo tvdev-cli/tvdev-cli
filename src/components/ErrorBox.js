@@ -6,7 +6,11 @@ export default function ErrorBox({ message }) {
   if (!message) return null;
   return (
     <Box borderStyle="round" borderColor="red" paddingX={1}>
-      <Text color="red" wrap="wrap">{ICONS.cross}  {message}</Text>
+      <Text color="red" wrap="wrap">
+        {ICONS.cross}
+        {'  '}
+        {message}
+      </Text>
     </Box>
   );
 }

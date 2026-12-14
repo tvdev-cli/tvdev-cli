@@ -14,7 +14,15 @@ vi.mock('execa', () => ({ execa: vi.fn() }));
 
 beforeEach(() => execaMock.mockReset());
 
-const DEVICE_SCOPED_SCREENS = ['Apps.js', 'Deploy.js', 'Logs.js', 'Transfer.js', 'Shell.js', 'InputSim.js', 'Inspector.js'];
+const DEVICE_SCOPED_SCREENS = [
+  'Apps.js',
+  'Deploy.js',
+  'Logs.js',
+  'Transfer.js',
+  'Shell.js',
+  'InputSim.js',
+  'Inspector.js',
+];
 const ADB_OUTPUT = 'List of devices attached\n192.168.0.20:5555 device product:mantis model:AFTMM device:mantis';
 const SDB_OUTPUT = 'List of devices attached\n192.168.0.5:26101     device     QE55Q80A';
 const workDir = mkdtempSync(join(tmpdir(), 'tvdev-flows-'));
@@ -43,7 +51,10 @@ describe('screens resolve the device through deviceIdOf', () => {
 
 describe('webOS flows', () => {
   it('Apps/Logs/Transfer/Shell address the device by its ares name', async () => {
-    const device = await selectFirstDevice(webos, 'name deviceinfo connection profile\nlivingroom (default)  prisoner@10.0.0.2:9922  ssh  tv');
+    const device = await selectFirstDevice(
+      webos,
+      'name deviceinfo connection profile\nlivingroom (default)  prisoner@10.0.0.2:9922  ssh  tv',
+    );
     resolveExeca();
     await webos.listInstalledApps(deviceIdOf(device));
     expect(lastExecaCall().args).toEqual(['--list', '-d', 'livingroom']);
@@ -73,11 +84,20 @@ describe('Tizen flows', () => {
     const device = await selectFirstDevice(tizen, SDB_OUTPUT);
     resolveExeca();
     await tizen.installApp({ wgtPath: '/w/.buildResult/MyApp.wgt', serial: deviceIdOf(device) });
-    expect(lastExecaCall().args).toEqual(['install', '-n', 'MyApp.wgt', '-s', '192.168.0.5:26101', '--', '/w/.buildResult']);
+    expect(lastExecaCall().args).toEqual([
+      'install',
+      '-n',
+      'MyApp.wgt',
+      '-s',
+      '192.168.0.5:26101',
+      '--',
+      '/w/.buildResult',
+    ]);
   });
 
   it('Deploy launches the application id from config.xml', () => {
-    const configXml = '<widget><tizen:application id="0ifISz74ep.BasicProject" package="0ifISz74ep" required_version="6.0"/></widget>';
+    const configXml =
+      '<widget><tizen:application id="0ifISz74ep.BasicProject" package="0ifISz74ep" required_version="6.0"/></widget>';
     expect(parseTizenApplicationId(configXml)).toBe('0ifISz74ep.BasicProject');
   });
 
@@ -113,8 +133,12 @@ describe('ADB flows (Fire TV and Android TV)', () => {
   }
 
   it('Deploy launches the package name typed in the form', async () => {
-    await expect(resolveDeployAppId({ platform: 'android', sourcePath: 'app.apk', packageName: ' com.example.tv ' })).resolves.toBe('com.example.tv');
-    await expect(resolveDeployAppId({ platform: 'amazon', sourcePath: 'app.apk', packageName: '' })).resolves.toBeNull();
+    await expect(
+      resolveDeployAppId({ platform: 'android', sourcePath: 'app.apk', packageName: ' com.example.tv ' }),
+    ).resolves.toBe('com.example.tv');
+    await expect(
+      resolveDeployAppId({ platform: 'amazon', sourcePath: 'app.apk', packageName: '' }),
+    ).resolves.toBeNull();
   });
 
   it('android: Emulator launches the selected AVD', async () => {
@@ -127,6 +151,9 @@ describe('ADB flows (Fire TV and Android TV)', () => {
     const device = await selectFirstDevice(amazon, ADB_OUTPUT);
     resolveExeca();
     await amazon.sendInput({ key: 'KEY_HOME', serial: deviceIdOf(device) });
-    expect(lastExecaCall()).toMatchObject({ file: 'adb', args: ['-s', '192.168.0.20:5555', 'shell', 'input', 'keyevent', 'KEYCODE_HOME'] });
+    expect(lastExecaCall()).toMatchObject({
+      file: 'adb',
+      args: ['-s', '192.168.0.20:5555', 'shell', 'input', 'keyevent', 'KEYCODE_HOME'],
+    });
   });
 });

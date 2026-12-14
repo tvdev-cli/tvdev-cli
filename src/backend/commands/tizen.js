@@ -48,7 +48,12 @@ export function buildTizenListTemplatesArgs({ profile = DEFAULT_TIZEN_PROFILE } 
   return ['list', 'web-project', '-p', profile];
 }
 
-export function buildTizenCreateArgs({ template = 'BasicEmptyProject', name, outDir = '.', profile = DEFAULT_TIZEN_PROFILE }) {
+export function buildTizenCreateArgs({
+  template = 'BasicEmptyProject',
+  name,
+  outDir = '.',
+  profile = DEFAULT_TIZEN_PROFILE,
+}) {
   return ['create', 'web-project', '-p', profile, '-t', template, '-n', name, '--', outDir];
 }
 

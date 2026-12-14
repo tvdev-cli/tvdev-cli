@@ -1,6 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { parseRunningApps, parseTemplates, parseInstalledApps, parseDeviceTable } from '../../src/backend/parsers/webos.js';
-import { parseSdbDevices, parseTizenTemplates, parseTizenApps, parseWgtFilename, parseSdbLog } from '../../src/backend/parsers/tizen.js';
+import {
+  parseRunningApps,
+  parseTemplates,
+  parseInstalledApps,
+  parseDeviceTable,
+} from '../../src/backend/parsers/webos.js';
+import {
+  parseSdbDevices,
+  parseTizenTemplates,
+  parseTizenApps,
+  parseWgtFilename,
+  parseSdbLog,
+} from '../../src/backend/parsers/tizen.js';
 import * as amazonParsers from '../../src/backend/parsers/amazon.js';
 import * as androidParsers from '../../src/backend/parsers/android.js';
 
@@ -32,19 +43,30 @@ describe('webOS parsers with edge cases', () => {
 
   it('parseDeviceTable skips the dashed separator line', () => {
     const out = 'name     host        port\n-------  ----------  ----\nmytv     10.0.0.2    9922';
-    expect(parseDeviceTable(out)).toEqual([{ name: 'mytv', host: '10.0.0.2', port: '9922', username: 'root', default: false }]);
+    expect(parseDeviceTable(out)).toEqual([
+      { name: 'mytv', host: '10.0.0.2', port: '9922', username: 'root', default: false },
+    ]);
   });
 });
 
 describe('Tizen parsers with edge cases', () => {
   it('parseSdbDevices keeps the serial as name when the model column is missing', () => {
     expect(parseSdbDevices('List of devices attached\nemulator-26101 device')).toEqual([
-      { name: 'emulator-26101', serial: 'emulator-26101', host: 'emulator-26101', port: '26101', status: 'device', default: false },
+      {
+        name: 'emulator-26101',
+        serial: 'emulator-26101',
+        host: 'emulator-26101',
+        port: '26101',
+        status: 'device',
+        default: false,
+      },
     ]);
   });
 
   it('parseTizenTemplates reads numbered and bare template names and skips headers', () => {
-    expect(parseTizenTemplates('Available templates:\n 1. WebBasicapp  Basic\n2.   BasicEmptyProject\nnot a template line')).toEqual([
+    expect(
+      parseTizenTemplates('Available templates:\n 1. WebBasicapp  Basic\n2.   BasicEmptyProject\nnot a template line'),
+    ).toEqual([
       { name: 'WebBasicapp', description: 'Basic' },
       { name: 'BasicEmptyProject', description: '' },
     ]);
@@ -138,6 +160,10 @@ describe('android parsers with edge cases', () => {
   });
 
   it('parseGradleOutput reports neither success nor failure for unrelated output', () => {
-    expect(androidParsers.parseGradleOutput('Daemon will be stopped')).toEqual({ success: false, failed: false, apkPath: null });
+    expect(androidParsers.parseGradleOutput('Daemon will be stopped')).toEqual({
+      success: false,
+      failed: false,
+      apkPath: null,
+    });
   });
 });

@@ -1,2 +1,2 @@
-export default null
-export const connectToDevTools = () => {}
+export default null;
+export const connectToDevTools = () => {};

@@ -29,14 +29,23 @@ for (const [platform, utils] of Object.entries(ADB_PLATFORMS)) {
       });
       const devices = await utils.listDevices();
       expect(devices).toHaveLength(1);
-      expect(devices[0]).toMatchObject({ serial: '192.168.0.20:5555', host: '192.168.0.20', port: '5555', name: 'AFTMM' });
+      expect(devices[0]).toMatchObject({
+        serial: '192.168.0.20:5555',
+        host: '192.168.0.20',
+        port: '5555',
+        name: 'AFTMM',
+      });
       expect(lastExecaCall()).toMatchObject({ file: 'adb', args: ['devices', '-l'] });
     });
 
     it('connectDevice and disconnectDevice default to port 5555', async () => {
       resolveExeca({ stdout: 'connected to 192.168.0.20:5555' });
       await expect(utils.connectDevice({ host: '192.168.0.20' })).resolves.toBe('connected to 192.168.0.20:5555');
-      expect(lastExecaCall()).toMatchObject({ file: 'adb', args: ['connect', '192.168.0.20:5555'], options: { timeout: 15000 } });
+      expect(lastExecaCall()).toMatchObject({
+        file: 'adb',
+        args: ['connect', '192.168.0.20:5555'],
+        options: { timeout: 15000 },
+      });
       resolveExeca();
       await utils.disconnectDevice({ host: '192.168.0.20', port: 5556 });
       expect(lastExecaCall()).toMatchObject({ file: 'adb', args: ['disconnect', '192.168.0.20:5556'] });
@@ -44,8 +53,14 @@ for (const [platform, utils] of Object.entries(ADB_PLATFORMS)) {
 
     it('installApp replaces by default and returns stdout plus stderr', async () => {
       resolveExeca({ stdout: 'Performing Streamed Install\n', stderr: 'Success' });
-      await expect(utils.installApp({ apkPath: 'app.apk', serial: 's1' })).resolves.toBe('Performing Streamed Install\nSuccess');
-      expect(lastExecaCall()).toEqual({ file: 'adb', args: ['-s', 's1', 'install', '-r', 'app.apk'], options: { timeout: 120000 } });
+      await expect(utils.installApp({ apkPath: 'app.apk', serial: 's1' })).resolves.toBe(
+        'Performing Streamed Install\nSuccess',
+      );
+      expect(lastExecaCall()).toEqual({
+        file: 'adb',
+        args: ['-s', 's1', 'install', '-r', 'app.apk'],
+        options: { timeout: 120000 },
+      });
     });
 
     it('launchApp, stopApp and removeApp target the serial', async () => {
@@ -101,12 +116,16 @@ for (const [platform, utils] of Object.entries(ADB_PLATFORMS)) {
 
       resolveExeca({ stdout: '** No activities found to run, monkey aborted.' });
       resolveExeca({ stderr: '** No activities found to run, monkey aborted.' });
-      await expect(utils.launchApp({ packageName: 'com.b', serial: 's1' })).rejects.toThrow('No launchable activity found in com.b');
+      await expect(utils.launchApp({ packageName: 'com.b', serial: 's1' })).rejects.toThrow(
+        'No launchable activity found in com.b',
+      );
     });
 
     it('launchApp with an explicit activity reports am start errors', async () => {
       resolveExeca({ stdout: 'Error: Activity class {com.a/.Missing} does not exist.' });
-      await expect(utils.launchApp({ packageName: 'com.a', activity: '.Missing', serial: 's1' })).rejects.toThrow('does not exist');
+      await expect(utils.launchApp({ packageName: 'com.a', activity: '.Missing', serial: 's1' })).rejects.toThrow(
+        'does not exist',
+      );
     });
 
     it('listRunningApps returns process names from ps', async () => {
@@ -154,12 +173,18 @@ describe('android-only utilities', () => {
       failed: false,
       apkPath: null,
     });
-    expect(lastExecaCall()).toEqual({ file: './gradlew', args: ['assembleDebug'], options: { cwd: '/work/tv', timeout: 300000 } });
+    expect(lastExecaCall()).toEqual({
+      file: './gradlew',
+      args: ['assembleDebug'],
+      options: { cwd: '/work/tv', timeout: 300000 },
+    });
   });
 
   it('buildProject falls back to a global gradle and a custom task', async () => {
     resolveExeca({ stdout: 'BUILD FAILED' });
-    await expect(android.buildProject({ projectDir: '/work/tv', task: 'clean' })).resolves.toMatchObject({ failed: true });
+    await expect(android.buildProject({ projectDir: '/work/tv', task: 'clean' })).resolves.toMatchObject({
+      failed: true,
+    });
     expect(lastExecaCall()).toMatchObject({ file: 'gradle', args: ['clean'] });
   });
 

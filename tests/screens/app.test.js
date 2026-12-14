@@ -39,7 +39,9 @@ describe('global keys', () => {
 
   it('Ctrl+C always exits and Esc returns to the sidebar', () => {
     expect(resolveGlobalKey({ input: 'c', key: { ctrl: true }, sidebarFocused: false })).toBe(GLOBAL_ACTIONS.EXIT);
-    expect(resolveGlobalKey({ input: '', key: { escape: true }, sidebarFocused: false })).toBe(GLOBAL_ACTIONS.FOCUS_SIDEBAR);
+    expect(resolveGlobalKey({ input: '', key: { escape: true }, sidebarFocused: false })).toBe(
+      GLOBAL_ACTIONS.FOCUS_SIDEBAR,
+    );
   });
 });
 

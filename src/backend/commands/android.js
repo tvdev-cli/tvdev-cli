@@ -82,11 +82,7 @@ export function buildAdbPullArgs({ remotePath, localPath, serial }) {
 }
 
 export function buildGradleArgs({ task = 'assembleDebug' }) {
-  return task === 'assembleDebug'
-    ? ['assembleDebug']
-    : task === 'assembleRelease'
-    ? ['assembleRelease']
-    : [task];
+  return task === 'assembleDebug' ? ['assembleDebug'] : task === 'assembleRelease' ? ['assembleRelease'] : [task];
 }
 
 export function buildAvdListArgs() {

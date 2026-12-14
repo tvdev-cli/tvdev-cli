@@ -8,10 +8,17 @@ export function useToolAvailability(platform) {
     if (!platform) return undefined;
     let active = true;
     setAvailable(null);
-    PLATFORM_UTILS[platform].checkAvailable()
-      .then(result => { if (active) setAvailable(result); })
-      .catch(() => { if (active) setAvailable(false); });
-    return () => { active = false; };
+    PLATFORM_UTILS[platform]
+      .checkAvailable()
+      .then(result => {
+        if (active) setAvailable(result);
+      })
+      .catch(() => {
+        if (active) setAvailable(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [platform]);
 
   return available;

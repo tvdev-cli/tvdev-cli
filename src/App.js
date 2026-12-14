@@ -1,48 +1,48 @@
 import React, { useState } from 'react';
 import { Box, useInput, useApp } from 'ink';
-import Header        from './components/Header.js';
-import Sidebar       from './components/Sidebar.js';
-import StatusBar     from './components/StatusBar.js';
+import Header from './components/Header.js';
+import Sidebar from './components/Sidebar.js';
+import StatusBar from './components/StatusBar.js';
 import PlatformPicker from './components/PlatformPicker.js';
-import Dashboard     from './screens/Dashboard.js';
-import Devices       from './screens/Devices.js';
-import Generate      from './screens/Generate.js';
-import Deploy        from './screens/Deploy.js';
-import Apps          from './screens/Apps.js';
-import Logs          from './screens/Logs.js';
-import Transfer      from './screens/Transfer.js';
-import Shell         from './screens/Shell.js';
-import Inspector     from './screens/Inspector.js';
-import Build         from './screens/Build.js';
-import Emulator      from './screens/Emulator.js';
-import InputSim      from './screens/InputSim.js';
-import ToolStatus     from './components/ToolStatus.js';
+import Dashboard from './screens/Dashboard.js';
+import Devices from './screens/Devices.js';
+import Generate from './screens/Generate.js';
+import Deploy from './screens/Deploy.js';
+import Apps from './screens/Apps.js';
+import Logs from './screens/Logs.js';
+import Transfer from './screens/Transfer.js';
+import Shell from './screens/Shell.js';
+import Inspector from './screens/Inspector.js';
+import Build from './screens/Build.js';
+import Emulator from './screens/Emulator.js';
+import InputSim from './screens/InputSim.js';
+import ToolStatus from './components/ToolStatus.js';
 import { NAV_ITEMS } from './theme.js';
 import { resolveGlobalKey, GLOBAL_ACTIONS } from './navigation/globalKeys.js';
 import { useToolAvailability } from './hooks/useToolAvailability.js';
 
 const SCREENS = {
   dashboard: Dashboard,
-  devices:   Devices,
-  generate:  Generate,
-  deploy:    Deploy,
-  apps:      Apps,
-  logs:      Logs,
-  transfer:  Transfer,
-  shell:     Shell,
+  devices: Devices,
+  generate: Generate,
+  deploy: Deploy,
+  apps: Apps,
+  logs: Logs,
+  transfer: Transfer,
+  shell: Shell,
   inspector: Inspector,
-  build:     Build,
-  emulator:  Emulator,
-  input:     InputSim,
+  build: Build,
+  emulator: Emulator,
+  input: InputSim,
 };
 
 export default function App() {
   const { exit } = useApp();
-  const [platform,       setPlatform]       = useState(null);
-  const [menuIndex,      setMenuIndex]      = useState(0);
-  const [currentScreen,  setCurrentScreen]  = useState('dashboard');
+  const [platform, setPlatform] = useState(null);
+  const [menuIndex, setMenuIndex] = useState(0);
+  const [currentScreen, setCurrentScreen] = useState('dashboard');
   const [sidebarFocused, setSidebarFocused] = useState(true);
-  const [currentDevice,  setCurrentDevice]  = useState(null);
+  const [currentDevice, setCurrentDevice] = useState(null);
 
   const navItems = platform ? NAV_ITEMS[platform] : [];
   const toolAvailable = useToolAvailability(platform);
@@ -72,7 +72,7 @@ export default function App() {
   if (!platform) {
     return (
       <PlatformPicker
-        onSelect={(p) => {
+        onSelect={p => {
           setPlatform(p);
           setCurrentScreen('dashboard');
           setMenuIndex(0);
@@ -91,19 +91,14 @@ export default function App() {
       <ToolStatus platform={platform} available={toolAvailable} />
 
       <Box>
-        <Sidebar
-          menuIndex={menuIndex}
-          currentScreen={currentScreen}
-          focused={sidebarFocused}
-          platform={platform}
-        />
+        <Sidebar menuIndex={menuIndex} currentScreen={currentScreen} focused={sidebarFocused} platform={platform} />
         <Box flexGrow={1} flexDirection="column">
           <ScreenComponent
             focused={!sidebarFocused}
             currentDevice={currentDevice}
             platform={platform}
             onDeviceChange={setCurrentDevice}
-            onNavigate={(screen) => {
+            onNavigate={screen => {
               const idx = navItems.findIndex(m => m.id === screen);
               if (idx >= 0) setMenuIndex(idx);
               setCurrentScreen(screen);

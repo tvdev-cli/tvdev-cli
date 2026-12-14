@@ -69,7 +69,13 @@ describe('every visible screen renders on every platform', () => {
         const Screen = SCREENS[id];
         const currentDevice = await selectedDeviceFor(platform);
         const { lastFrame } = render(
-          <Screen focused platform={platform} currentDevice={currentDevice} onDeviceChange={() => {}} onNavigate={() => {}} />,
+          <Screen
+            focused
+            platform={platform}
+            currentDevice={currentDevice}
+            onDeviceChange={() => {}}
+            onNavigate={() => {}}
+          />,
         );
         await flush();
         expect(lastFrame()).toMatch(new RegExp(EXPECTED_TEXT[id]));
@@ -91,7 +97,9 @@ describe('screens explain a missing platform tool instead of failing silently', 
       vi.mocked(execa).mockImplementation(missingToolExeca);
       const Screen = SCREENS[id];
       const currentDevice = platform === 'webos' ? { name: 'tv' } : { serial: '192.168.0.20:5555', name: 'TV' };
-      const { lastFrame } = render(<Screen focused platform={platform} currentDevice={currentDevice} onDeviceChange={() => {}} />);
+      const { lastFrame } = render(
+        <Screen focused platform={platform} currentDevice={currentDevice} onDeviceChange={() => {}} />,
+      );
       await flush();
       expect(lastFrame()).toContain(message);
     });
@@ -105,7 +113,11 @@ describe('screen behaviour', () => {
     await flush();
     expect(lastFrame()).toContain('com.example.tv');
     expect(lastFrame()).toContain('RUN');
-    expect(vi.mocked(execa).mock.calls.some(([, args]) => args.join(' ') === '-s 192.168.0.20:5555 shell pm list packages -3')).toBe(true);
+    expect(
+      vi
+        .mocked(execa)
+        .mock.calls.some(([, args]) => args.join(' ') === '-s 192.168.0.20:5555 shell pm list packages -3'),
+    ).toBe(true);
   });
 
   it('Devices masks the webOS password field', async () => {

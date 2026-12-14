@@ -13,8 +13,8 @@ export function parseDeviceTable(output) {
       return {
         name: parts[0] || '',
         host: info ? info[2] : '',
-        port: legacyColumns ? (parts[2] || '22') : (info?.[3] || '22'),
-        username: legacyColumns ? (parts[3] || 'root') : (info?.[1] || 'root'),
+        port: legacyColumns ? parts[2] || '22' : info?.[3] || '22',
+        username: legacyColumns ? parts[3] || 'root' : info?.[1] || 'root',
         default: isDefault,
       };
     })

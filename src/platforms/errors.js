@@ -1,10 +1,12 @@
 import { INSTALL_HINTS } from './installHints.js';
 
 function firstMeaningfulLine(text) {
-  return String(text ?? '')
-    .split('\n')
-    .map(line => line.trim())
-    .find(Boolean) ?? '';
+  return (
+    String(text ?? '')
+      .split('\n')
+      .map(line => line.trim())
+      .find(Boolean) ?? ''
+  );
 }
 
 function toolNameOf(error) {
@@ -23,5 +25,10 @@ export function describeCommandError(error, platform) {
   if (error?.timedOut) {
     return `${toolNameOf(error)} timed out. Check that the device is reachable.`;
   }
-  return firstMeaningfulLine(error?.stderr) || firstMeaningfulLine(error?.shortMessage) || firstMeaningfulLine(error?.message) || 'Unknown error';
+  return (
+    firstMeaningfulLine(error?.stderr) ||
+    firstMeaningfulLine(error?.shortMessage) ||
+    firstMeaningfulLine(error?.message) ||
+    'Unknown error'
+  );
 }

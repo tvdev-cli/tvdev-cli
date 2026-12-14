@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 
 describe('platform utils interface', () => {
   it('all platforms export checkAvailable', async () => {
-    const { checkAvailable: webosCheck }   = await import('../../src/utils/webos.js');
-    const { checkAvailable: tizenCheck }   = await import('../../src/utils/tizen.js');
-    const { checkAvailable: amazonCheck }  = await import('../../src/utils/amazon.js');
+    const { checkAvailable: webosCheck } = await import('../../src/utils/webos.js');
+    const { checkAvailable: tizenCheck } = await import('../../src/utils/tizen.js');
+    const { checkAvailable: amazonCheck } = await import('../../src/utils/amazon.js');
     const { checkAvailable: androidCheck } = await import('../../src/utils/android.js');
 
     expect(typeof webosCheck).toBe('function');

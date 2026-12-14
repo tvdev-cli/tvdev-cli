@@ -22,10 +22,18 @@ describe('tizen.checkAvailable', () => {
 describe('tizen device management', () => {
   it('listDevices parses sdb devices and drops offline targets', async () => {
     resolveExeca({
-      stdout: 'List of devices attached\n192.168.0.5:26101     device     QE55Q80A\nemulator-26101   offline   T-samsung-6.0',
+      stdout:
+        'List of devices attached\n192.168.0.5:26101     device     QE55Q80A\nemulator-26101   offline   T-samsung-6.0',
     });
     await expect(tizen.listDevices()).resolves.toEqual([
-      { name: 'QE55Q80A', serial: '192.168.0.5:26101', host: '192.168.0.5', port: '26101', status: 'device', default: false },
+      {
+        name: 'QE55Q80A',
+        serial: '192.168.0.5:26101',
+        host: '192.168.0.5',
+        port: '26101',
+        status: 'device',
+        default: false,
+      },
     ]);
     expect(lastExecaCall()).toMatchObject({ file: 'sdb', args: ['devices'] });
   });
@@ -52,7 +60,12 @@ describe('tizen project lifecycle', () => {
 
   it('generateApp passes the profile, template, name and output path', async () => {
     resolveExeca({ stdout: 'created' });
-    await tizen.generateApp({ name: 'MyApp', outDir: './apps', template: 'BasicEmptyProject', profile: 'tv-samsung-6.0' });
+    await tizen.generateApp({
+      name: 'MyApp',
+      outDir: './apps',
+      template: 'BasicEmptyProject',
+      profile: 'tv-samsung-6.0',
+    });
     expect(lastExecaCall()).toMatchObject({
       file: 'tizen',
       args: ['create', 'web-project', '-p', 'tv-samsung-6.0', '-t', 'BasicEmptyProject', '-n', 'MyApp', '--', './apps'],
@@ -86,10 +99,16 @@ describe('tizen project lifecycle', () => {
     });
     resolveExeca();
     await tizen.launchApp({ appId: 'abc.MyApp', serial: '192.168.0.5:26101' });
-    expect(lastExecaCall()).toMatchObject({ file: 'tizen', args: ['run', '-p', 'abc.MyApp', '-s', '192.168.0.5:26101'] });
+    expect(lastExecaCall()).toMatchObject({
+      file: 'tizen',
+      args: ['run', '-p', 'abc.MyApp', '-s', '192.168.0.5:26101'],
+    });
     resolveExeca();
     await tizen.removeApp({ appId: 'abc.MyApp', serial: '192.168.0.5:26101' });
-    expect(lastExecaCall()).toMatchObject({ file: 'tizen', args: ['uninstall', '-p', 'abc.MyApp', '-s', '192.168.0.5:26101'] });
+    expect(lastExecaCall()).toMatchObject({
+      file: 'tizen',
+      args: ['uninstall', '-p', 'abc.MyApp', '-s', '192.168.0.5:26101'],
+    });
   });
 
   it('listInstalledApps runs pkgcmd through sdb -s and derives app ids', async () => {
