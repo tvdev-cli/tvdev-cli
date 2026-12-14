@@ -48,7 +48,7 @@ export function parseAvdList(output) {
 export function parseGradleOutput(output) {
   const successMatch = output.match(/BUILD SUCCESSFUL/);
   const failMatch    = output.match(/BUILD FAILED/);
-  const apkMatch     = output.match(/[\w\/.-]+\.apk/);
+  const apkMatch     = output.match(/[\w/.-]+\.apk/);
   return {
     success: !!successMatch,
     failed:  !!failMatch,
@@ -57,7 +57,7 @@ export function parseGradleOutput(output) {
 }
 
 export function parseLogcat(line) {
-  const match = line.match(/^(\d{2}-\d{2}\s+[\d:\.]+)\s+\d+\s+\d+\s+([VDIWEF])\s+([^:]+):\s+(.*)/);
+  const match = line.match(/^(\d{2}-\d{2}\s+[\d:.]+)\s+\d+\s+\d+\s+([VDIWEF])\s+([^:]+):\s+(.*)/);
   if (!match) return { line, level: 'info', tag: '', msg: line };
   const levelMap = { V: 'verbose', D: 'debug', I: 'info', W: 'warning', E: 'error', F: 'fatal' };
   return {

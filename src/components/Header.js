@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import { PLATFORM_META, ICONS } from '../theme.js';
 
-export default function Header({ currentDevice, platform, onChangePlatform }) {
+export default function Header({ currentDevice, platform }) {
   const meta = platform ? PLATFORM_META[platform] : null;
   const width = process.stdout.columns || 80;
 

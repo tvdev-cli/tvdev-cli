@@ -87,7 +87,7 @@ export default function App() {
 
   return (
     <Box flexDirection="column" width={cols}>
-      <Header currentDevice={currentDevice} platform={platform} onChangePlatform={resetPlatform} />
+      <Header currentDevice={currentDevice} platform={platform} />
       <ToolStatus platform={platform} available={toolAvailable} />
 
       <Box>

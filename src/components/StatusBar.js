@@ -7,7 +7,6 @@ const SCREEN_HINTS  = 'Esc Back  Ctrl+C Quit';
 
 export default function StatusBar({ sidebarFocused, platform }) {
   const meta  = platform ? PLATFORM_META[platform] : null;
-  const width = (process.stdout.columns || 80) - 4;
   const hints = sidebarFocused ? SIDEBAR_HINTS : SCREEN_HINTS;
 
   return (

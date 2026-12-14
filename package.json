@@ -1,7 +1,7 @@
 {
   "name": "unified-tvdevelopment-cli",
   "version": "1.0.3",
-  "description": "Universal TUI manager for Smart TV development — LG webOS, Samsung Tizen, Amazon Fire TV, Android TV",
+  "description": "Universal TUI manager for Smart TV development \u2014 LG webOS, Samsung Tizen, Amazon Fire TV, Android TV",
   "type": "module",
   "bin": {
     "tvdev": "dist/cli.mjs"
@@ -20,7 +20,9 @@
     "test:e2e": "node scripts/check-node.mjs && vitest run tests/e2e",
     "test:watch": "node scripts/check-node.mjs && vitest",
     "test:coverage": "node scripts/check-node.mjs && vitest run --coverage",
-    "check:node": "node scripts/check-node.mjs"
+    "check:node": "node scripts/check-node.mjs",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write ."
   },
   "keywords": [
     "webos",
@@ -57,9 +59,18 @@
     "react": "^18.3.1"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^22.20.8",
     "@vitest/coverage-v8": "^2.1.9",
     "esbuild": "^0.28.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^9.1.2",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^15.15.0",
     "ink-testing-library": "^4.0.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
     "vitest": "^2.1.9"
   }
 }

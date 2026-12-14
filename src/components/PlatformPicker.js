@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Box, Text, useInput, useApp } from 'ink';
-import { PLATFORM_IDS, PLATFORM_META, COLORS } from '../theme.js';
+import { PLATFORM_IDS, PLATFORM_META } from '../theme.js';
 
 export default function PlatformPicker({ onSelect }) {
   const { exit } = useApp();

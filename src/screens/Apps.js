@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Box, Text, useInput } from 'ink';
 import Loader from '../components/Loader.js';
 import { ICONS, PLATFORM_META } from '../theme.js';
-import ErrorBox from '../components/ErrorBox.js';
 import { PLATFORM_UTILS } from '../platforms/index.js';
 import { deviceIdOf, deviceLabelOf } from '../platforms/device.js';
 import { describeCommandError } from '../platforms/errors.js';

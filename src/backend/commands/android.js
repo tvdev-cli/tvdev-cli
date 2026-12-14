@@ -81,7 +81,7 @@ export function buildAdbPullArgs({ remotePath, localPath, serial }) {
   return args;
 }
 
-export function buildGradleArgs({ task = 'assembleDebug', projectDir }) {
+export function buildGradleArgs({ task = 'assembleDebug' }) {
   return task === 'assembleDebug'
     ? ['assembleDebug']
     : task === 'assembleRelease'

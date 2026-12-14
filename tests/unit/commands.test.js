@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 // webOS
 import {
   buildAddDeviceArgs, buildGenerateArgs, buildPackageArgs,
-  buildInstallArgs, buildLaunchArgs, buildShellArgs, buildLogArgs,
+  buildInstallArgs, buildShellArgs, buildLogArgs,
 } from '../../src/backend/commands/webos.js';
 
 // Tizen
