@@ -1,10 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
 describe('platform utils interface', () => {
   it('all platforms export checkAvailable', async () => {
-    const { checkAvailable: webosCheck }   = await import('../../src/utils/webos.js');
-    const { checkAvailable: tizenCheck }   = await import('../../src/utils/tizen.js');
-    const { checkAvailable: amazonCheck }  = await import('../../src/utils/amazon.js');
+    const { checkAvailable: webosCheck } = await import('../../src/utils/webos.js');
+    const { checkAvailable: tizenCheck } = await import('../../src/utils/tizen.js');
+    const { checkAvailable: amazonCheck } = await import('../../src/utils/amazon.js');
     const { checkAvailable: androidCheck } = await import('../../src/utils/android.js');
 
     expect(typeof webosCheck).toBe('function');
@@ -67,11 +67,12 @@ describe('platform switch — source verification', () => {
     expect(src).toMatch(/p\s+Platform/i);
   });
 
-  it('App handles p key to reset platform (setPlatform null)', async () => {
+  it('App maps p on the sidebar to a platform switch that resets the platform', async () => {
     const { readFileSync } = await import('fs');
     const { resolve } = await import('path');
+    const { resolveGlobalKey, GLOBAL_ACTIONS } = await import('../../src/navigation/globalKeys.js');
+    expect(resolveGlobalKey({ input: 'p', key: {}, sidebarFocused: true })).toBe(GLOBAL_ACTIONS.SWITCH_PLATFORM);
     const src = readFileSync(resolve('src/App.js'), 'utf8');
-    expect(src).toMatch(/input === ['"]p['"]/);
     expect(src).toMatch(/setPlatform\(null\)/);
   });
 

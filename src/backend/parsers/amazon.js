@@ -9,10 +9,10 @@ export function parseAdbDevices(output) {
       const hostMatch = serial.match(/^(.+):(\d+)$/);
       const modelMatch = line.match(/model:(\S+)/);
       return {
-        name:    modelMatch ? modelMatch[1].replace(/_/g, ' ') : serial,
+        name: modelMatch ? modelMatch[1].replace(/_/g, ' ') : serial,
         serial,
-        host:    hostMatch ? hostMatch[1] : serial,
-        port:    hostMatch ? hostMatch[2] : '5555',
+        host: hostMatch ? hostMatch[1] : serial,
+        port: hostMatch ? hostMatch[2] : '5555',
         status,
         default: false,
       };
@@ -25,20 +25,20 @@ export function parseAdbPackages(output) {
     .split('\n')
     .filter(l => l.startsWith('package:'))
     .map(l => ({
-      id:      l.replace('package:', '').trim(),
+      id: l.replace('package:', '').trim(),
       version: '',
     }));
 }
 
 export function parseLogcat(line) {
-  const match = line.match(/^(\d{2}-\d{2}\s+[\d:\.]+)\s+\d+\s+\d+\s+([VDIWEF])\s+([^:]+):\s+(.*)/);
+  const match = line.match(/^(\d{2}-\d{2}\s+[\d:.]+)\s+\d+\s+\d+\s+([VDIWEF])\s+([^:]+):\s+(.*)/);
   if (!match) return { line, level: 'info', tag: '', msg: line };
   const levelMap = { V: 'verbose', D: 'debug', I: 'info', W: 'warning', E: 'error', F: 'fatal' };
   return {
     line,
-    ts:    match[1],
+    ts: match[1],
     level: levelMap[match[2]] ?? 'info',
-    tag:   match[3].trim(),
-    msg:   match[4],
+    tag: match[3].trim(),
+    msg: match[4],
   };
 }

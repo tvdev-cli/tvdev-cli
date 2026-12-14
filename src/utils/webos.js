@@ -24,7 +24,10 @@ import {
   buildLogArgs,
   buildDeviceInfoArgs,
   buildInspectorArgs,
+  buildNovacomRunArgs,
 } from '../backend/commands/webos.js';
+import { INSTALL_HINTS } from '../platforms/installHints.js';
+import { isToolMissing } from '../platforms/errors.js';
 
 export async function checkAvailable() {
   try {
@@ -36,8 +39,8 @@ export async function checkAvailable() {
 }
 
 export async function listDevices() {
-  const { stdout } = await execa('ares-setup-device', ['--listfull'], { timeout: 10000 });
-  try { return JSON.parse(stdout); } catch { return parseDeviceTable(stdout); }
+  const { stdout } = await execa('ares-setup-device', ['--list'], { timeout: 10000 });
+  return parseDeviceTable(stdout);
 }
 
 export async function addDevice(opts) {
@@ -111,8 +114,14 @@ export async function pullFiles(opts) {
 }
 
 export async function runShellCommand(opts) {
-  const { stdout, stderr } = await execa('ares-shell', buildShellArgs(opts), { timeout: 30000 });
-  return (stdout || '') + (stderr || '');
+  try {
+    const { stdout, stderr } = await execa('ares-shell', buildShellArgs(opts), { timeout: 30000 });
+    return (stdout || '') + (stderr || '');
+  } catch (error) {
+    if (!isToolMissing(error)) throw error;
+    const { stdout, stderr } = await execa('ares-novacom', buildNovacomRunArgs(opts), { timeout: 30000 });
+    return (stdout || '') + (stderr || '');
+  }
 }
 
 export function spawnLogStream(opts) {
@@ -124,9 +133,8 @@ export async function getDeviceInfo(device) {
   return stdout;
 }
 
-export async function launchInspector(opts) {
-  const { stdout } = await execa('ares-inspect', buildInspectorArgs(opts), { timeout: 30000 });
-  return stdout;
+export function spawnInspector(opts) {
+  return execa('ares-inspect', buildInspectorArgs(opts), { timeout: 0, all: true });
 }
 
-export const INSTALL_HINT = 'npm install -g @webosose/ares-cli';
+export const INSTALL_HINT = INSTALL_HINTS.webos;

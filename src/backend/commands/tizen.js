@@ -42,8 +42,19 @@ export function buildSdbLogArgs({ serial, follow = true }) {
   return args;
 }
 
-export function buildTizenCreateArgs({ template = 'WebBasicapp', name, outDir = '.' }) {
-  return ['create', 'web-project', '-t', template, '-n', name, '--', outDir];
+export const DEFAULT_TIZEN_PROFILE = 'tv-samsung-6.0';
+
+export function buildTizenListTemplatesArgs({ profile = DEFAULT_TIZEN_PROFILE } = {}) {
+  return ['list', 'web-project', '-p', profile];
+}
+
+export function buildTizenCreateArgs({
+  template = 'BasicEmptyProject',
+  name,
+  outDir = '.',
+  profile = DEFAULT_TIZEN_PROFILE,
+}) {
+  return ['create', 'web-project', '-p', profile, '-t', template, '-n', name, '--', outDir];
 }
 
 export function buildTizenBuildArgs({ projectDir }) {
@@ -58,21 +69,24 @@ export function buildTizenPackageArgs({ projectDir, type = 'wgt', cert }) {
 }
 
 export function buildTizenInstallArgs({ wgtPath, serial }) {
-  const args = ['install'];
-  if (serial) args.push('-t', serial);
-  args.push('-n', wgtPath);
+  const separator = Math.max(wgtPath.lastIndexOf('/'), wgtPath.lastIndexOf('\\'));
+  const fileName = separator >= 0 ? wgtPath.slice(separator + 1) : wgtPath;
+  const directory = separator >= 0 ? wgtPath.slice(0, separator) || '/' : '.';
+  const args = ['install', '-n', fileName];
+  if (serial) args.push('-s', serial);
+  args.push('--', directory);
   return args;
 }
 
 export function buildTizenRunArgs({ appId, serial }) {
   const args = ['run', '-p', appId];
-  if (serial) args.push('-t', serial);
+  if (serial) args.push('-s', serial);
   return args;
 }
 
 export function buildTizenUninstallArgs({ appId, serial }) {
   const args = ['uninstall', '-p', appId];
-  if (serial) args.push('-t', serial);
+  if (serial) args.push('-s', serial);
   return args;
 }
 
@@ -84,9 +98,9 @@ export function buildTizenListAppsArgs({ serial }) {
 }
 
 export function buildEmulatorListArgs() {
-  return ['list-virtual-devices'];
+  return ['list-vm'];
 }
 
 export function buildEmulatorLaunchArgs({ name }) {
-  return ['launch', '--name', name];
+  return ['launch', '-n', name];
 }

@@ -1,25 +1,21 @@
-export default function Hero() {
+import { styles } from './styles'
+
+export function Hero() {
   return (
-    <section
-      className="relative flex flex-col items-center text-center px-6 md:px-16 pt-20 pb-20 overflow-hidden"
-      style={{ borderTop: '1px solid var(--border)' }}
-    >
+    <section className={styles.section} style={{ borderTop: '1px solid var(--border)' }}>
       <div
-        className="inline-flex items-center gap-1.5 text-xs font-mono tracking-widest uppercase px-3.5 py-1.5 rounded-full border mb-7"
+        className={styles.badge}
         style={{
           color: 'var(--indigo-light)',
           background: 'var(--indigo-dim)',
           borderColor: 'var(--border-strong)',
         }}
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-[pulseDot_2s_ease-in-out_infinite]" />
+        <span className={styles.dot} />
         Open Source &nbsp;·&nbsp; MIT License
       </div>
 
-      <h2
-        className="text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.06] mb-5"
-        style={{ maxWidth: '18ch', letterSpacing: '-0.03em' }}
-      >
+      <h2 className={styles.heading} style={{ maxWidth: '18ch', letterSpacing: '-0.03em' }}>
         One CLI for{' '}
         <span
           style={{
@@ -34,10 +30,7 @@ export default function Hero() {
         platforms
       </h2>
 
-      <p
-        className="text-lg md:text-xl leading-relaxed"
-        style={{ color: 'var(--text-muted)', maxWidth: '52ch' }}
-      >
+      <p className={styles.description} style={{ color: 'var(--text-muted)', maxWidth: '52ch' }}>
         Build, deploy, package, and debug webOS, Tizen, Fire TV, and Android TV apps from a single
         terminal interface — no more switching between four different toolchains.
       </p>

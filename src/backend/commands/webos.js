@@ -4,13 +4,13 @@ export function buildAddDeviceArgs({ name, host, port = 22, username = 'root', p
   return args;
 }
 
-export const buildRemoveDeviceArgs    = (name) => ['--remove', name];
-export const buildSetDefaultDeviceArgs = (name) => ['--default', name];
+export const buildRemoveDeviceArgs = name => ['--remove', name];
+export const buildSetDefaultDeviceArgs = name => ['--default', name];
 
 export function buildGenerateArgs({ template, outDir, appId, title, version = '1.0.0' }) {
   const args = ['-t', template, outDir];
-  if (appId)   args.push('-p', `id=${appId}`);
-  if (title)   args.push('-p', `title=${title}`);
+  if (appId) args.push('-p', `id=${appId}`);
+  if (title) args.push('-p', `title=${title}`);
   if (version) args.push('-p', `version=${version}`);
   return args;
 }
@@ -73,7 +73,14 @@ export function buildPullArgs({ remotePath, localPath, device }) {
 export function buildShellArgs({ command, device }) {
   const args = [];
   if (device) args.push('-d', device);
-  args.push('--cmd', command);
+  args.push('-r', command);
+  return args;
+}
+
+export function buildNovacomRunArgs({ command, device }) {
+  const args = [];
+  if (device) args.push('-d', device);
+  args.push('--run', command);
   return args;
 }
 
@@ -92,9 +99,9 @@ export function buildDeviceInfoArgs(device) {
   return args;
 }
 
-export function buildInspectorArgs({ appId, device, serviceId }) {
-  const args = [appId];
-  if (device)    args.push('-d', device);
-  if (serviceId) args.push('-s', serviceId);
+export function buildInspectorArgs({ appId, device }) {
+  const args = [];
+  if (device) args.push('-d', device);
+  args.push('-a', appId);
   return args;
 }

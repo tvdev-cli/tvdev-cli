@@ -1,4 +1,4 @@
-# tvdev-cli — Windows installer
+# tvdev-cli - Windows installer
 # Run:
 #   iwr -useb https://raw.githubusercontent.com/tvdev-cli/tvdev-cli/main/install.ps1 | iex
 #   iwr -useb https://raw.githubusercontent.com/tvdev-cli/tvdev-cli/main/install.ps1 | iex -Beta
@@ -12,18 +12,18 @@ $ErrorActionPreference = 'Stop'
 $Repo             = "tvdev-cli/tvdev-cli"
 $Bin              = "tvdev"
 $Channel          = if ($Beta) { "beta" } else { "stable" }
-$RequiredNodeMajor = 18
+$RequiredNodeMajor = 20
 $InstallDir       = Join-Path $env:LOCALAPPDATA "tvdev\bin"
 $BinPath          = Join-Path $InstallDir "$Bin"
 $VersionFile      = Join-Path $InstallDir ".tvdev-version"
 
-# ── Helpers ───────────────────────────────────────────────────────────────────
+# -- Helpers -------------------------------------------------------------------
 function Write-Banner {
   Write-Host ""
   Write-Host "  [TV Dev Manager]" -ForegroundColor Cyan -NoNewline
   if ($Channel -eq "beta") { Write-Host "  channel: beta" -ForegroundColor Yellow } else { Write-Host "" }
   Write-Host "  Universal Smart TV Development CLI" -ForegroundColor DarkGray
-  Write-Host "  LG webOS · Samsung Tizen · Amazon Fire TV · Android TV" -ForegroundColor DarkGray
+  Write-Host "  LG webOS | Samsung Tizen | Amazon Fire TV | Android TV" -ForegroundColor DarkGray
   Write-Host ""
 }
 
@@ -67,7 +67,7 @@ function Test-Command {
 
 Write-Banner
 
-# ── Resolve latest release from GitHub ───────────────────────────────────────
+# -- Resolve latest release from GitHub ---------------------------------------
 Write-Step "Resolving latest $Channel release from GitHub"
 
 try {
@@ -88,9 +88,13 @@ try {
   Write-Fail "GitHub API request failed: $_"
 }
 
+if ($ReleaseTag -notmatch '^v\d+\.\d+\.\d+([-.+][0-9A-Za-z.-]+)?$') {
+  Write-Fail "Unexpected release tag '$ReleaseTag' from GitHub"
+}
+
 Write-Info "Latest release : $ReleaseTag"
 
-# ── Idempotency check ─────────────────────────────────────────────────────────
+# -- Idempotency check ---------------------------------------------------------
 Write-Step "Checking existing installation"
 
 $InstalledVer = ""
@@ -104,20 +108,20 @@ if ($InstalledVer -and (Test-Path $BinPath)) {
   Write-Info "Latest    : v$ReleaseVersion ($Channel)"
 
   if (Compare-Semver $InstalledVer $ReleaseVersion) {
-    Write-Ok "Already up to date — nothing to do"
+    Write-Ok "Already up to date - nothing to do"
     Write-Host "`n  Run: $Bin`n" -ForegroundColor Cyan
     exit 0
   }
-  Write-Info "Update available — reinstalling"
+  Write-Info "Update available - reinstalling"
 } else {
-  Write-Info "$Bin not yet installed — starting fresh install"
+  Write-Info "$Bin not yet installed - starting fresh install"
 }
 
-# ── Node.js ───────────────────────────────────────────────────────────────────
+# -- Node.js -------------------------------------------------------------------
 Write-Step "Checking Node.js"
 
 if (-not (Test-Command "node")) {
-  Write-Warn "Node.js not found — attempting install via winget"
+  Write-Warn "Node.js not found - attempting install via winget"
   try {
     winget install --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements --silent
     # reload PATH for current session
@@ -147,10 +151,10 @@ Write-Ok "Node.js v$nodeVer"
 # Warn on odd (non-LTS) Node versions
 if ($nodeMajor % 2 -ne 0) {
   Write-Warn "Node.js v$nodeVer is an odd/non-LTS release. Platform tools (ares-cli, sdb) may be unstable."
-  Write-Warn "Recommended: Node 18, 20, or 22 LTS — download from https://nodejs.org"
+  Write-Warn "Recommended: Node 20, 22 or 24 LTS - download from https://nodejs.org"
 }
 
-# ── Download binary from GitHub release ───────────────────────────────────────
+# -- Download binary from GitHub release ---------------------------------------
 Write-Step "Downloading $Bin $ReleaseTag"
 
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
@@ -158,21 +162,60 @@ New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 # Find the cli.mjs asset in the release
 $asset = $release.assets | Where-Object { $_.name -eq "cli.mjs" } | Select-Object -First 1
 
+$checksumAsset = $release.assets | Where-Object { $_.name -eq "cli.mjs.sha256" } | Select-Object -First 1
+
 if ($asset) {
   $DownloadUrl = $asset.browser_download_url
 } else {
   $DownloadUrl = "https://github.com/$Repo/releases/download/$ReleaseTag/cli.mjs"
 }
 
+if ($checksumAsset) {
+  $ChecksumUrl = $checksumAsset.browser_download_url
+} else {
+  $ChecksumUrl = "https://github.com/$Repo/releases/download/$ReleaseTag/cli.mjs.sha256"
+}
+
 Write-Info "Source : $DownloadUrl"
 
 $downloaded = $false
+$DownloadDir = Join-Path ([System.IO.Path]::GetTempPath()) ("tvdev-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Force -Path $DownloadDir | Out-Null
+$DownloadedBin = Join-Path $DownloadDir "cli.mjs"
+$DownloadedChecksum = Join-Path $DownloadDir "cli.mjs.sha256"
+
 try {
-  Invoke-WebRequest -Uri $DownloadUrl -OutFile $BinPath -UseBasicParsing
-  $downloaded = $true
-  Write-Ok "Binary downloaded to $BinPath"
-} catch {
-  Write-Warn "GitHub download failed — falling back to npm"
+  try {
+    Invoke-WebRequest -Uri $DownloadUrl -OutFile $DownloadedBin -UseBasicParsing
+    $downloaded = $true
+  } catch {
+    Write-Warn "GitHub download failed - falling back to npm"
+  }
+
+  if ($downloaded) {
+    try {
+      Invoke-WebRequest -Uri $ChecksumUrl -OutFile $DownloadedChecksum -UseBasicParsing
+    } catch {
+      Write-Fail "cli.mjs.sha256 is missing from release $ReleaseTag; refusing to install an unverified binary"
+    }
+
+    $checksumLine = [string](Get-Content -Path $DownloadedChecksum -TotalCount 1)
+    $ExpectedHash = ($checksumLine.Trim() -split '\s+')[0].ToLowerInvariant()
+    if ($ExpectedHash -notmatch '^[0-9a-f]{64}$') {
+      Write-Fail "cli.mjs.sha256 from release $ReleaseTag is malformed"
+    }
+
+    $ActualHash = (Get-FileHash -Path $DownloadedBin -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($ActualHash -ne $ExpectedHash) {
+      Write-Fail "SHA256 mismatch for cli.mjs (expected $ExpectedHash, got $ActualHash); nothing was installed"
+    }
+    Write-Ok "SHA256 verified: $ActualHash"
+
+    Move-Item -Path $DownloadedBin -Destination $BinPath -Force
+    Write-Ok "Binary installed to $BinPath"
+  }
+} finally {
+  Remove-Item -Path $DownloadDir -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 if (-not $downloaded) {
@@ -195,7 +238,7 @@ Set-Content -Path $WrapperPath -Value $WrapperContent -Encoding ASCII
 Set-Content -Path $VersionFile -Value $ReleaseVersion -Encoding UTF8
 Write-Ok "Installed to $InstallDir"
 
-# ── PATH ──────────────────────────────────────────────────────────────────────
+# -- PATH ----------------------------------------------------------------------
 Write-Step "Setting up PATH"
 
 if (Add-ToUserPath $InstallDir) {
@@ -208,10 +251,10 @@ if (Add-ToUserPath $InstallDir) {
 if (Test-Command $Bin) {
   Write-Ok "$Bin is available in PATH"
 } else {
-  Write-Warn "$Bin not in PATH for this session — restart terminal to use it"
+  Write-Warn "$Bin not in PATH for this session - restart terminal to use it"
 }
 
-# ── Platform tools ────────────────────────────────────────────────────────────
+# -- Platform tools ------------------------------------------------------------
 Write-Step "Checking and installing platform-specific tools"
 
 function Install-NpmPackage {
@@ -221,7 +264,7 @@ function Install-NpmPackage {
     npm install -g $Package 2>&1 | Where-Object { $_ -notmatch "^npm warn" -and $_.Trim() -ne "" }
     Write-Ok "$Label installed"
   } catch {
-    Write-Warn "$Label install failed — run manually: npm install -g $Package"
+    Write-Warn "$Label install failed - run manually: npm install -g $Package"
   }
 }
 
@@ -233,41 +276,41 @@ function Install-AdbViaWinget {
                 [Environment]::GetEnvironmentVariable("PATH", "User")
     Write-Ok "adb (Fire TV/Android TV) installed"
   } catch {
-    Write-Warn "winget adb install failed — install Android SDK Platform Tools: https://developer.android.com/studio/releases/platform-tools"
+    Write-Warn "winget adb install failed - install Android SDK Platform Tools: https://developer.android.com/studio/releases/platform-tools"
   }
 }
 
-# ares-cli (LG webOS) — auto-install via npm
+# ares-cli (LG webOS) - auto-install via npm
 if (Test-Command "ares-setup-device") {
-  Write-Ok "ares-cli  (LG webOS) — found"
+  Write-Ok "ares-cli  (LG webOS) - found"
 } else {
-  Write-Warn "ares-cli (LG webOS) not found — installing..."
+  Write-Warn "ares-cli (LG webOS) not found - installing..."
   Install-NpmPackage "@webosose/ares-cli" "ares-cli"
 }
 
-# sdb (Samsung Tizen) — requires Tizen Studio GUI installer, warn only
+# sdb (Samsung Tizen) - requires Tizen Studio GUI installer, warn only
 if (Test-Command "sdb") {
-  Write-Ok "sdb       (Samsung Tizen) — found"
+  Write-Ok "sdb       (Samsung Tizen) - found"
 } else {
-  Write-Warn "sdb (Samsung Tizen) not found — requires Tizen Studio: https://developer.samsung.com/smarttv"
+  Write-Warn "sdb (Samsung Tizen) not found - requires Tizen Studio: https://developer.samsung.com/smarttv"
 }
 
-# adb (Fire TV / Android TV) — auto-install via winget
+# adb (Fire TV / Android TV) - auto-install via winget
 if (Test-Command "adb") {
-  Write-Ok "adb       (Fire TV/Android TV) — found"
+  Write-Ok "adb       (Fire TV/Android TV) - found"
 } else {
-  Write-Warn "adb (Fire TV/Android TV) not found — installing..."
+  Write-Warn "adb (Fire TV/Android TV) not found - installing..."
   Install-AdbViaWinget
 }
 
-# inputd-cli — not available on npm; skip silently
+# inputd-cli - not available on npm; skip silently
 if (Test-Command "inputd-cli") {
-  Write-Ok "inputd-cli (Fire TV input) — found"
+  Write-Ok "inputd-cli (Fire TV input) - found"
 } else {
-  Write-Info "inputd-cli (Fire TV input) — optional, not on npm. Install manually if needed."
+  Write-Info "inputd-cli (Fire TV input) - optional, not on npm. Install manually if needed."
 }
 
-# ── Done ──────────────────────────────────────────────────────────────────────
+# -- Done ----------------------------------------------------------------------
 Write-Host ""
 Write-Host "  Installation complete! ($ReleaseTag)" -ForegroundColor Green
 Write-Host ""
@@ -286,6 +329,6 @@ if (-not ($currentPath -split ';' -contains $InstallDir)) {
   Write-Host ""
   Write-Host "    [Environment]::SetEnvironmentVariable('PATH', `$env:PATH + ';$InstallDir', 'User')" -ForegroundColor DarkGray
   Write-Host ""
-  Write-Host "  Or restart your terminal — the installer already added it." -ForegroundColor DarkGray
+  Write-Host "  Or restart your terminal - the installer already added it." -ForegroundColor DarkGray
   Write-Host ""
 }

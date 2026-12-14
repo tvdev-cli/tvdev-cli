@@ -1,0 +1,21 @@
+export const styles = {
+  sectionLabel: 'section-label',
+  section: 'px-6 md:px-16 py-20 max-w-5xl mx-auto',
+  heading: 'text-4xl md:text-5xl font-bold tracking-tight text-center mb-3',
+  description: 'text-center text-base mb-10',
+  key: 'font-mono text-xs px-1.5 py-0.5 rounded',
+  tabs: 'flex gap-2 justify-center flex-wrap mb-8',
+  tab: 'flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium border transition-all duration-150 cursor-pointer font-sans',
+  terminal: 'animate-[fadeIn_0.2s_ease] terminal-window',
+  terminalHeader: 'flex items-center gap-1.5 px-4 py-3',
+  dots: [
+    'w-3 h-3 rounded-full bg-[#ff5f57]',
+    'w-3 h-3 rounded-full bg-[#febc2e]',
+    'w-3 h-3 rounded-full bg-[#28c840]',
+  ],
+  terminalTitle: 'ml-2 text-xs font-mono',
+  terminalBody: 'p-6 space-y-0.5',
+  row: 'flex gap-2',
+  cursor: 'inline-block w-2 h-[1em] rounded-sm align-text-bottom',
+  blank: 'h-2.5',
+} as const

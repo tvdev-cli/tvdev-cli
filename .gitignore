@@ -1,3 +1,4 @@
 node_modules/
 .claude
-dist/_bundle.mjs
+dist/
+coverage/

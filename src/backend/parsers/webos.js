@@ -1,18 +1,29 @@
+const DEVICE_INFO = /^(?:([^@\s]+)@)?([^:\s]+)(?::(\d+))?$/;
+
 export function parseDeviceTable(output) {
-  return output
+  return String(output ?? '')
     .split('\n')
-    .filter(l => l.trim() && !l.startsWith('----') && !l.startsWith('name'))
+    .map(line => line.trim())
+    .filter(line => line && !/^-+(\s+-+)*$/.test(line) && !/^name\s/i.test(line))
     .map(line => {
-      const parts = line.trim().split(/\s+/);
+      const isDefault = line.includes('(default)');
+      const parts = line.replace('(default)', ' ').trim().split(/\s+/);
+      const info = (parts[1] ?? '').match(DEVICE_INFO);
+      const legacyColumns = info && !info[1] && !info[3];
       return {
-        name:     parts[0] || '',
-        host:     parts[1] || '',
-        port:     parts[2] || '22',
-        username: parts[3] || 'root',
-        default:  line.includes('(default)'),
+        name: parts[0] || '',
+        host: info ? info[2] : '',
+        port: legacyColumns ? parts[2] || '22' : info?.[3] || '22',
+        username: legacyColumns ? parts[3] || 'root' : info?.[1] || 'root',
+        default: isDefault,
       };
     })
-    .filter(d => d.name);
+    .filter(device => device.name);
+}
+
+export function extractInspectorUrl(output) {
+  const match = String(output ?? '').match(/https?:\/\/[^\s'"]+/);
+  return match ? match[0] : null;
 }
 
 export function parseInstalledApps(output) {

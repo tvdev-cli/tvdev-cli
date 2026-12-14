@@ -8,9 +8,9 @@ set -euo pipefail
 
 REPO="tvdev-cli/tvdev-cli"
 BIN="tvdev"
-REQUIRED_NODE=18
+REQUIRED_NODE=20
 NVM_VERSION="v0.39.7"
-INSTALL_NODE_VERSION="20"
+INSTALL_NODE_VERSION="22"
 INSTALL_DIR="${HOME}/.local/bin"
 VERSION_FILE="${INSTALL_DIR}/.tvdev-version"
 CHANNEL="stable"
@@ -50,8 +50,8 @@ fail()  { echo -e "\n  ${RED}✗  $*${RESET}\n"; exit 1; }
 
 semver_gte() {
   local a b
-  a=$(echo "$1" | sed 's/-.*//')
-  b=$(echo "$2" | sed 's/-.*//')
+  a=${1%%-*}
+  b=${2%%-*}
   [ "$(printf '%s\n%s\n' "$a" "$b" | sort -V | head -1)" = "$b" ]
 }
 
@@ -62,6 +62,16 @@ detect_shell_rc() {
     */fish) echo "$HOME/.config/fish/config.fish" ;;
     *)      echo "$HOME/.profile" ;;
   esac
+}
+
+sha256_of() {
+  if command -v sha256sum &>/dev/null; then
+    sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum &>/dev/null; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    return 1
+  fi
 }
 
 gh_api() {
@@ -92,6 +102,7 @@ step "Resolving latest ${CHANNEL} release from GitHub"
 
 RELEASE_TAG=$(resolve_release_tag)
 [ -z "$RELEASE_TAG" ] && fail "Could not resolve release from GitHub. Visit https://github.com/${REPO}/releases"
+[[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.-]+)?$ ]] || fail "Unexpected release tag '${RELEASE_TAG}' from GitHub"
 
 RELEASE_VERSION="${RELEASE_TAG#v}"
 info "Latest release : ${RELEASE_TAG}"
@@ -128,6 +139,7 @@ install_node_via_nvm() {
   warn "Node.js not found — installing via nvm"
   export NVM_DIR="${HOME}/.nvm"
   curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/${NVM_VERSION}/install.sh" | bash
+  # shellcheck source=/dev/null
   [ -s "$NVM_DIR/nvm.sh" ] && source "$NVM_DIR/nvm.sh"
   nvm install "$INSTALL_NODE_VERSION"
   nvm use "$INSTALL_NODE_VERSION"
@@ -138,6 +150,7 @@ install_node_via_nvm() {
 if ! command -v node &>/dev/null; then
   NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
   if [ -s "$NVM_DIR/nvm.sh" ]; then
+    # shellcheck source=/dev/null
     source "$NVM_DIR/nvm.sh"
     ! command -v node &>/dev/null && nvm install "$INSTALL_NODE_VERSION" && nvm use "$INSTALL_NODE_VERSION"
   else
@@ -156,7 +169,7 @@ ok "Node.js $(node --version)"
 # Warn on odd (non-LTS) Node versions — some platform tools are unstable on them
 if [ $((NODE_MAJOR % 2)) -ne 0 ]; then
   warn "Node.js $(node --version) is an odd/non-LTS release. Platform tools (ares-cli, sdb) may be unstable."
-  warn "Recommended: Node 18, 20, or 22 LTS — switch with: nvm use --lts"
+  warn "Recommended: Node 20, 22 or 24 LTS — switch with: nvm use --lts"
 fi
 
 # ── Download binary from GitHub release ───────────────────────────────────────
@@ -165,10 +178,23 @@ step "Downloading ${BIN} ${RELEASE_TAG}"
 mkdir -p "$INSTALL_DIR"
 BIN_PATH="${INSTALL_DIR}/${BIN}"
 DOWNLOAD_URL="https://github.com/${REPO}/releases/download/${RELEASE_TAG}/cli.mjs"
+CHECKSUM_URL="${DOWNLOAD_URL}.sha256"
+DOWNLOAD_DIR=$(mktemp -d)
+trap 'rm -rf "$DOWNLOAD_DIR"' EXIT
 
 info "Source : ${DOWNLOAD_URL}"
 
-if curl -fsSL --output "$BIN_PATH" "$DOWNLOAD_URL"; then
+if curl -fsSL --output "${DOWNLOAD_DIR}/cli.mjs" "$DOWNLOAD_URL"; then
+  curl -fsSL --output "${DOWNLOAD_DIR}/cli.mjs.sha256" "$CHECKSUM_URL" \
+    || fail "cli.mjs.sha256 is missing from release ${RELEASE_TAG}; refusing to install an unverified binary"
+  EXPECTED_SHA=$(awk 'NR == 1 { print tolower($1) }' "${DOWNLOAD_DIR}/cli.mjs.sha256")
+  [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{64}$ ]] || fail "cli.mjs.sha256 from release ${RELEASE_TAG} is malformed"
+  ACTUAL_SHA=$(sha256_of "${DOWNLOAD_DIR}/cli.mjs") \
+    || fail "Neither sha256sum nor shasum is available to verify the download"
+  [ "$ACTUAL_SHA" = "$EXPECTED_SHA" ] \
+    || fail "SHA256 mismatch for cli.mjs (expected ${EXPECTED_SHA}, got ${ACTUAL_SHA}); nothing was installed"
+  ok "SHA256 verified: ${ACTUAL_SHA}"
+  mv "${DOWNLOAD_DIR}/cli.mjs" "$BIN_PATH"
   chmod +x "$BIN_PATH"
   echo "$RELEASE_VERSION" > "$VERSION_FILE"
   ok "Installed to ${BIN_PATH}"
@@ -188,7 +214,7 @@ step "Setting up PATH"
 
 rc_file=$(detect_shell_rc)
 
-if echo ":${PATH}:" | grep -q ":${INSTALL_DIR}:"; then
+if [[ ":${PATH}:" == *":${INSTALL_DIR}:"* ]]; then
   ok "PATH already contains ${INSTALL_DIR}"
 else
   if [[ "${SHELL:-}" == */fish ]]; then
@@ -196,9 +222,11 @@ else
       echo "set -gx PATH \$PATH ${INSTALL_DIR}" >> "$rc_file"
   else
     if ! grep -qF "$INSTALL_DIR" "$rc_file" 2>/dev/null; then
-      echo "" >> "$rc_file"
-      echo "# added by tvdev-cli installer" >> "$rc_file"
-      echo "export PATH=\"\$PATH:${INSTALL_DIR}\"" >> "$rc_file"
+      {
+        echo ""
+        echo "# added by tvdev-cli installer"
+        echo "export PATH=\"\$PATH:${INSTALL_DIR}\""
+      } >> "$rc_file"
     fi
   fi
   ok "Added ${INSTALL_DIR} to PATH in ${rc_file}"
@@ -221,6 +249,7 @@ install_ares_cli() {
   info "Installing ares-cli via npm..."
   # If nvm is active, install under the LTS alias so it's available regardless of active version
   if command -v nvm &>/dev/null 2>&1 || [ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]; then
+    # shellcheck source=/dev/null
     [ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ] && source "${NVM_DIR:-$HOME/.nvm}/nvm.sh"
     # Install under current nvm version and also alias for cross-version availability
     npm install -g @webosose/ares-cli 2>&1 | grep -v "^npm warn" | grep -v "^$" || true
@@ -310,7 +339,7 @@ echo -e "  ${DIM}GitHub : https://github.com/tvdev-cli/tvdev-cli${RESET}"
 echo -e "  ${DIM}npm    : https://npmjs.com/package/unified-tvdevelopment-cli${RESET}"
 echo ""
 rc_tip=$(detect_shell_rc)
-if ! echo ":${PATH}:" | grep -q ":${INSTALL_DIR}:"; then
+if [[ ":${PATH}:" != *":${INSTALL_DIR}:"* ]]; then
   echo -e "  ${YELLOW}Tip:${RESET} to make ${BOLD}${INDIGO}${BIN}${RESET} available in every new terminal, add this to ${rc_tip}:"
   echo ""
   echo -e "    ${DIM}export PATH=\"\$PATH:${INSTALL_DIR}\"${RESET}"

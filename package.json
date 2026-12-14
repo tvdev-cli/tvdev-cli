@@ -7,19 +7,23 @@
     "tvdev": "dist/cli.mjs"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.0.0"
   },
   "scripts": {
-    "build": "mkdir -p dist && esbuild src/index.js --bundle --alias:react-devtools-core=./scripts/devtools-stub.js --platform=node --format=esm --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=dist/_bundle.mjs --loader:.js=jsx && printf '#!/usr/bin/env node\\n' | cat - dist/_bundle.mjs > dist/cli.mjs && chmod +x dist/cli.mjs && rm dist/_bundle.mjs",
+    "build": "node scripts/check-node.mjs && node scripts/build.mjs",
     "start": "npm run build && node dist/cli.mjs",
     "dev": "npm run build && node dist/cli.mjs",
     "prepare": "npm run build",
-    "test": "vitest run",
-    "test:unit": "vitest run tests/unit",
-    "test:integration": "vitest run tests/integration",
-    "test:e2e": "vitest run tests/e2e",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test": "node scripts/check-node.mjs && npm run build && vitest run",
+    "test:unit": "node scripts/check-node.mjs && vitest run tests/unit",
+    "test:integration": "node scripts/check-node.mjs && vitest run tests/integration",
+    "test:e2e": "node scripts/check-node.mjs && npm run build && vitest run tests/e2e",
+    "test:watch": "node scripts/check-node.mjs && vitest",
+    "test:coverage": "node scripts/check-node.mjs && vitest run --coverage",
+    "check:node": "node scripts/check-node.mjs",
+    "lint": "eslint . && prettier --check .",
+    "typecheck": "tsc -p tsconfig.json",
+    "format": "prettier --write ."
   },
   "keywords": [
     "webos",
@@ -56,8 +60,19 @@
     "react": "^18.3.1"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "^18.3.32",
     "@vitest/coverage-v8": "^2.1.9",
     "esbuild": "^0.28.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^9.1.2",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^15.15.0",
+    "ink-testing-library": "^4.0.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
     "vitest": "^2.1.9"
   }
 }

@@ -1,11 +1,11 @@
-import Nav from '@/components/Nav'
-import Hero from '@/components/Hero'
-import Stats from '@/components/Stats'
-import InstallHero from '@/components/InstallHero'
-import PlatformTabs from '@/components/PlatformTabs'
-import Features from '@/components/Features'
-import CTA from '@/components/CTA'
-import Footer from '@/components/Footer'
+import { CTA } from '@/components/CTA'
+import { Features } from '@/components/Features'
+import { Footer } from '@/components/Footer'
+import { Hero } from '@/components/Hero'
+import { InstallHero } from '@/components/InstallHero'
+import { Nav } from '@/components/Nav'
+import { PlatformTabs } from '@/components/PlatformTabs'
+import { Stats } from '@/components/Stats'
 
 export default function Home() {
   return (
