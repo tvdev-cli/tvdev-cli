@@ -1,37 +1,35 @@
 'use client'
 
 import { useState } from 'react'
+import { styles } from './styles'
 
-export default function CTA() {
+export function CTA() {
   return (
-    <section className="relative px-6 md:px-16 py-24 text-center overflow-hidden">
+    <section className={styles.section}>
       <div
-        className="absolute inset-0 pointer-events-none"
+        className={styles.background}
         style={{
           background: 'radial-gradient(ellipse 60% 60% at 50% 100%, rgba(99,102,241,0.14) 0%, transparent 70%)',
         }}
       />
-      <h2
-        className="text-4xl md:text-5xl font-extrabold tracking-tight mb-4"
-        style={{ letterSpacing: '-0.04em' }}
-      >
+      <h2 className={styles.heading} style={{ letterSpacing: '-0.04em' }}>
         Start shipping to every TV
       </h2>
-      <p className="mb-10" style={{ color: 'var(--text-muted)', maxWidth: '46ch', margin: '0 auto 2.5rem' }}>
+      <p className={styles.description} style={{ color: 'var(--text-muted)', maxWidth: '46ch', margin: '0 auto 2.5rem' }}>
         One install. Four platforms. No context switching.
       </p>
 
-      <div className="flex flex-col items-center gap-3 max-w-lg mx-auto mb-6">
+      <div className={styles.commands}>
         <InstallCmd text="npm install -g unified-tvdevelopment-cli" />
         <InstallCmd text="tvdev" />
       </div>
 
-      <div className="flex gap-3 justify-center flex-wrap mt-4">
+      <div className={styles.actions}>
         <a
           href="https://github.com/tvdev-cli/tvdev-cli"
           target="_blank"
           rel="noopener noreferrer"
-          className="btn-fill no-underline"
+          className={styles.primaryLink}
         >
           View on GitHub
         </a>
@@ -39,7 +37,7 @@ export default function CTA() {
           href="https://www.npmjs.com/package/unified-tvdevelopment-cli"
           target="_blank"
           rel="noopener noreferrer"
-          className="btn-ghost no-underline"
+          className={styles.secondaryLink}
         >
           npm package
         </a>
@@ -60,14 +58,14 @@ function InstallCmd({ text }: { text: string }) {
 
   return (
     <div
-      className="flex items-center justify-between gap-4 w-full px-4 py-3 rounded-xl font-mono text-sm"
+      className={styles.command}
       style={{ background: 'var(--card)', border: '1px solid var(--border-strong)' }}
     >
       <span style={{ color: 'var(--indigo)' }}>$</span>
-      <span className="flex-1 text-left">{text}</span>
+      <span className={styles.commandText}>{text}</span>
       <button
         onClick={copy}
-        className="text-xs px-2 py-1 rounded-md border transition-all duration-150 cursor-pointer bg-transparent font-sans"
+        className={styles.copyButton}
         style={{
           color: copied ? 'var(--green)' : 'var(--text-muted)',
           borderColor: copied ? 'var(--green)' : 'var(--border)',

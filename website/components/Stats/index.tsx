@@ -1,3 +1,5 @@
+import { styles } from './styles'
+
 const stats = [
   { num: '4', label: 'TV Platforms' },
   { num: '1', label: 'Unified TUI' },
@@ -5,17 +7,17 @@ const stats = [
   { num: 'MIT', label: 'Open Source' },
 ]
 
-export default function Stats() {
+export function Stats() {
   return (
     <div
-      className="px-6 md:px-16 py-10"
+      className={styles.section}
       style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', background: 'var(--card)' }}
     >
-      <div className="max-w-4xl mx-auto flex justify-around flex-wrap gap-8">
+      <div className={styles.content}>
         {stats.map(({ num, label }) => (
-          <div key={label} className="text-center">
+          <div key={label} className={styles.item}>
             <div
-              className="text-4xl font-extrabold tracking-tight"
+              className={styles.value}
               style={{
                 background: 'linear-gradient(135deg, #818cf8, #6366f1)',
                 WebkitBackgroundClip: 'text',
@@ -25,7 +27,7 @@ export default function Stats() {
             >
               {num}
             </div>
-            <div className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{label}</div>
+            <div className={styles.label} style={{ color: 'var(--text-muted)' }}>{label}</div>
           </div>
         ))}
       </div>
