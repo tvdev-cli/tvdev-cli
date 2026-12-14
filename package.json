@@ -59,6 +59,7 @@
   "devDependencies": {
     "@vitest/coverage-v8": "^2.1.9",
     "esbuild": "^0.28.0",
+    "ink-testing-library": "^4.0.0",
     "vitest": "^2.1.9"
   }
 }
