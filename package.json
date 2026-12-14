@@ -1,7 +1,7 @@
 {
   "name": "unified-tvdevelopment-cli",
   "version": "1.0.3",
-  "description": "Universal TUI manager for Smart TV development \u2014 LG webOS, Samsung Tizen, Amazon Fire TV, Android TV",
+  "description": "Universal TUI manager for Smart TV development — LG webOS, Samsung Tizen, Amazon Fire TV, Android TV",
   "type": "module",
   "bin": {
     "tvdev": "dist/cli.mjs"
@@ -22,6 +22,7 @@
     "test:coverage": "node scripts/check-node.mjs && vitest run --coverage",
     "check:node": "node scripts/check-node.mjs",
     "lint": "eslint . && prettier --check .",
+    "typecheck": "tsc -p tsconfig.json",
     "format": "prettier --write ."
   },
   "keywords": [
@@ -61,6 +62,7 @@
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@types/node": "^22.20.8",
+    "@types/react": "^18.3.32",
     "@vitest/coverage-v8": "^2.1.9",
     "esbuild": "^0.28.0",
     "eslint": "^9.39.5",

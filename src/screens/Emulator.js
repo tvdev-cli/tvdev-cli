@@ -83,9 +83,7 @@ export default function Emulator({ focused, platform }) {
       {working && <Loader label="Launching emulator..." color={meta.color} />}
 
       <Box flexDirection="column" borderStyle="round" borderColor={meta.color} paddingX={1} paddingY={1}>
-        <Text bold marginBottom={1}>
-          Available Emulators / AVDs
-        </Text>
+        <Text bold>Available Emulators / AVDs</Text>
         {avds.length === 0 && (
           <Box flexDirection="column" gap={1}>
             <Text color="gray">{'  No emulators found.'}</Text>

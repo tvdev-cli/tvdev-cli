@@ -114,9 +114,7 @@ export default function Build({ focused, platform }) {
               </Text>
             </Box>
           ))}
-          <Text dimColor marginTop={1}>
-            {'↑↓ select  ⏎ continue'}
-          </Text>
+          <Text dimColor>{'↑↓ select  ⏎ continue'}</Text>
         </Box>
       )}
 

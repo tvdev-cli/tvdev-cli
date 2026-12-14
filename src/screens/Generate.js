@@ -163,9 +163,7 @@ export default function Generate({ focused, platform }) {
               </Text>
             </Box>
           ))}
-          <Text dimColor marginTop={1}>
-            {'↑↓ select  ⏎ continue'}
-          </Text>
+          <Text dimColor>{'↑↓ select  ⏎ continue'}</Text>
         </Box>
       )}
 
